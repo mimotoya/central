@@ -158,6 +158,10 @@ a { color: var(--enlace); text-underline-offset: 2px; }
 .dato .cuanto small { font-size: 17px; font-weight: 600; color: var(--sobre-bosque-2); margin-left: 4px; }
 .dato .detalle { font-size: 12.5px; color: var(--sobre-bosque-2); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dato.ojo .que { color: #F5C26B; }
+.dato[data-saldo] { cursor: pointer; }
+.dato .cuanto { white-space: nowrap; }
+.dato .cuanto.largo { font-size: clamp(22px, 1.75vw, 34px); line-height: 1.25; }
+@media (max-width: 1100px) { .dato .cuanto.largo { font-size: 30px; } }
 .dato.ojo .que::before { content: "● "; }
 .dato.rojo .que { color: #FF8F84; }
 .dato.rojo .que::before { content: "▲ "; }
@@ -526,6 +530,8 @@ const PESTANAS = [
   { id: 'municipios',  titulo: 'Pueblos y tarifas' },
 ];
 let metricas = {};
+/** Saldo de Twilio (Edge Function saldo_sms). Se pide junto con las métricas. */
+let saldoSms = null;
 let ultimaCarga = null;
 
 function armazon() {
@@ -559,8 +565,11 @@ function armazon() {
       ${datoPlata('Hoy', m.recaudo_hoy, plural(m.viajes_hoy, 'viaje terminado', 'viajes terminados'))}
       ${dato('Alertas SOS', m.sos_hoy, m.sos_hoy > 0 ? 'hoy, revisar en Seguridad' : 'hoy, ninguna', m.sos_hoy > 0 ? 'rojo' : '')}
       ${dato('Sin conductor', m.sin_conductor_hoy, 'pedidos que nadie tomó hoy', m.sin_conductor_hoy > 0 ? 'ojo' : '')}
-      ${dato('Usuarios', m.usuarios, m.usuarios_hoy != null ? `${plural(m.usuarios_hoy, 'nuevo', 'nuevos')} hoy` : 'registrados')}
-      ${m.codigos_hora != null ? dato('Códigos SMS', m.codigos_hora, `en la última hora, de ${numero(m.limite_sms_hora)} posibles`, m.codigos_hora >= m.limite_sms_hora * 0.8 ? 'rojo' : m.codigos_hora >= m.limite_sms_hora * 0.5 ? 'ojo' : '') : ''}
+      ${dato('Usuarios', m.usuarios,
+        [m.usuarios_hoy != null ? `${plural(m.usuarios_hoy, 'nuevo', 'nuevos')} hoy` : 'registrados',
+         m.codigos_hora != null ? `${numero(m.codigos_hora)} de ${numero(m.limite_sms_hora)} códigos/hora` : ''].filter(Boolean).join(' · '),
+        m.codigos_hora == null ? '' : m.codigos_hora >= m.limite_sms_hora * 0.8 ? 'rojo' : m.codigos_hora >= m.limite_sms_hora * 0.5 ? 'ojo' : '')}
+      ${datoSaldo(saldoSms)}
     </div>
   </header>
   <main id="hoja"><div class="cargando">Cargando…</div></main>`;
@@ -571,9 +580,65 @@ function dato(que, valor, detalle, tono = '') {
     <div class="cuanto cifra-fuente">${numero(valor)}</div>
     <div class="detalle">${esc(detalle)}</div></div>`;
 }
+/**
+ * Saldo de los mensajes con los códigos (Don Miguel, 21-nov-2026). El 20 de
+ * noviembre se acabó, Twilio suspendió la cuenta y nadie podía entrar. Esta
+ * casilla dice cuánta plata queda, para cuántos códigos alcanza y cuándo toca
+ * la próxima recarga automática. Rojo: los códigos no están saliendo.
+ */
+function datoSaldo(s) {
+  if (!s) return '';
+  if (s.error) {
+    const msg = s.error === 'SIN_CREDENCIALES' ? 'Falta conectar Twilio'
+      : s.error === 'NO_AUTORIZADO' ? 'Sin permiso' : 'No se pudo consultar Twilio';
+    return `<div class="dato ojo"><div class="que">Saldo mensajes</div>
+      <div class="cuanto cifra-fuente">—</div><div class="detalle">${esc(msg)}</div></div>`;
+  }
+  const fecha = s.fecha ? new Date(s.fecha).toLocaleDateString('es-CO', { day: 'numeric', month: 'short' }) : null;
+  const usd = (n) => 'US$ ' + Number(n).toLocaleString('es-CO', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  let detalle;
+  if (s.estado_cuenta !== 'active') detalle = 'Suspendida: recargar ya';
+  else if (s.saldo_usd <= 0) detalle = 'Sin saldo: no salen códigos';
+  else if (s.autorecarga) detalle = fecha ? `Recarga ≈ ${fecha}` : 'Recarga automática';
+  else detalle = fecha ? `Se acaba ≈ ${fecha}` : 'Sin recarga automática';
+  const lineas = [
+    `Saldo: ${usd(s.saldo_usd)} ≈ ${pesos(s.saldo_cop)} (${s.trm_fuente}: ${pesos(s.trm)} por dólar)`,
+    s.codigos_alcanzan != null ? `Alcanza para unos ${numero(s.codigos_alcanzan)} códigos, a ${pesos(s.costo_sms_cop)} cada uno.` : '',
+    `Gasto promedio: ${pesos(s.gasto_dia_cop)} al día (últimos 7 días).`,
+    s.autorecarga
+      ? `Recarga automática: cuando baje de ${usd(s.recarga_umbral_usd)}, Twilio cobra ${usd(s.recarga_monto_usd)} (≈ ${pesos(s.recarga_monto_cop)}) a la tarjeta.` +
+        (fecha ? ` Próxima, más o menos el ${fecha}.` : '')
+      : 'Sin recarga automática: hay que recargar a mano en Twilio antes de que se acabe.' + (fecha ? ` Se acaba más o menos el ${fecha}.` : ''),
+    s.estado_cuenta !== 'active' ? 'Twilio tiene la cuenta suspendida: los códigos NO están saliendo.' : '',
+  ].filter(Boolean).join('\n');
+  return `<div class="dato ${s.tono || ''}" data-saldo title="${esc(lineas)}" onclick="alert(this.title)">
+    <div class="que">Saldo mensajes</div>
+    <div class="cuanto cifra-fuente${s.saldo_cop >= 10000 ? ' largo' : ''}">${pesos(s.saldo_cop)}</div>
+    <div class="detalle">${esc(detalle)}</div>
+    <div class="detalle">${s.codigos_alcanzan != null ? `≈ ${numero(s.codigos_alcanzan)} códigos` : usd(s.saldo_usd)}</div></div>`;
+}
+
+async function cargarSaldoSms() {
+  if (DEMO) {
+    return { saldo_usd: 29.17, saldo_cop: 100984, trm: 3461.92, trm_fuente: 'TRM del día', estado_cuenta: 'active',
+      gasto_dia_usd: 1.4, gasto_dia_cop: 4847, costo_sms_usd: 0.0592, costo_sms_cop: 205, codigos_alcanzan: 492,
+      autorecarga: true, recarga_umbral_usd: 5, recarga_monto_usd: 20, recarga_monto_cop: 69238,
+      dias: 17.3, fecha: new Date(Date.now() + 17.3 * 864e5).toISOString(), tono: '' };
+  }
+  try {
+    const { data, error } = await sb.functions.invoke('saldo_sms', { method: 'POST' });
+    if (!error) return data;
+    let cuerpo = null;
+    try { cuerpo = await error.context?.json?.(); } catch (_) { /* sin cuerpo */ }
+    return { error: cuerpo?.error ?? 'ERROR' };
+  } catch (_) {
+    return { error: 'ERROR' };
+  }
+}
+
 function datoPlata(que, valor, detalle) {
   return `<div class="dato"><div class="que">${esc(que)}</div>
-    <div class="cuanto cifra-fuente">${pesos(valor)}</div>
+    <div class="cuanto cifra-fuente${Math.abs(Number(valor) || 0) >= 10000 ? ' largo' : ''}">${pesos(valor)}</div>
     <div class="detalle">${esc(detalle)}</div></div>`;
 }
 
@@ -1080,7 +1145,7 @@ function conectarHoja() {
 }
 
 async function refrescarTodo() {
-  metricas = await rpc('op_metricas').catch(() => ({}));
+  [metricas, saldoSms] = await Promise.all([rpc('op_metricas').catch(() => ({})), cargarSaldoSms()]);
   cacheConductores = [];
   ultimaCarga = new Date().toISOString();
   raiz.innerHTML = armazon();
