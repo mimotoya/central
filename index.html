@@ -816,12 +816,80 @@ async function hojaLista() {
 async function hojaViajes() {
   // Conexión de conductores y cancelaciones de hoy (0071, Don Miguel 2-dic).
   // Si la base todavía no tiene la 0071, esas dos listas salen vacías.
-  const [lista, conexion, cancelaciones] = await Promise.all([
+  const [lista, conexion, cancelaciones, auditoria] = await Promise.all([
     rpc('op_viajes_en_curso'),
     rpc('op_conexion_hoy').catch(() => []),
     rpc('op_cancelaciones', { p_dias: 1, p_limite: 100 }).catch(() => []),
+    rpc('op_auditoria_despacho', { p_dias: 1, p_limite: 80 }).catch(() => []),
   ]);
-  return tablaEnCalle(lista) + tablaConexion(conexion) + tablaCancelaciones(cancelaciones);
+  return tablaEnCalle(lista) + tablaConexion(conexion) + tablaCancelaciones(cancelaciones) + tablaAuditoria(auditoria);
+}
+
+// ============================================================================
+// Cómo se repartió cada pedido (0073, Don Miguel 2-dic: "serias dudas de la
+// forma como la aplicación asigna los servicios"). Para cada oferta, quiénes
+// estaban cerca en ese momento y por qué le llegó a quien le llegó.
+// ============================================================================
+const ESTADO_PEDIDO = {
+  convertida_en_viaje: ['bien', 'Se hizo el viaje'],
+  cancelada_pasajero: ['grave', 'Canceló el pasajero'],
+  cancelada_conductor: ['grave', 'Canceló el conductor'],
+  sin_conductor: ['aviso', 'Sin conductor'],
+  buscando: ['aviso', 'Buscando'],
+  emparejada: ['bien', 'Conductor en camino'],
+};
+const RESULTADO_OFERTA = {
+  aceptada: 'aceptó', vencida: 'se le venció', rechazada: 'rechazó',
+  anulada: 'anulada (el pasajero ya había cancelado)', pendiente: 'esperando respuesta',
+};
+const MOTIVO_FOTO = {
+  elegido: 'Le llegó',
+  en_fila: 'Podía recibirlo, venía después en la fila',
+  no_disponible: 'No disponible',
+  en_viaje: 'En un viaje',
+  sin_ubicacion: 'Sin ubicación reciente (app cerrada o sin señal)',
+  fuera_del_limite: 'Más lejos del límite',
+  otra_oferta: 'Atendiendo otra oferta',
+  ya_rechazo: 'Ya lo había rechazado',
+  esperando_otra_vuelta: 'Se le venció, espera su turno',
+  otro: 'No podía recibirlo',
+};
+const movilTxt = (m) => m ? `M${String(m).padStart(2, '0')}` : 'Sin móvil';
+const metrosTxt = (m) => m == null ? '' : m >= 1000 ? `${(m / 1000).toLocaleString('es-CO', { maximumFractionDigits: 1 })} km` : `${m} m`;
+
+function fotoDespacho(cands) {
+  if (!Array.isArray(cands)) return '<div class="sub">Sin foto (pedido de antes del 2-dic, 10 p. m.)</div>';
+  if (!cands.length) return '<div class="sub">No había ningún conductor cerca.</div>';
+  return `<table style="margin-top:6px"><tbody>${cands.map((c) => `<tr${c.elegido ? ' style="font-weight:700"' : ''}>
+      <td>${movilTxt(c.movil)}</td>
+      <td class="num">${metrosTxt(c.distancia_m)}</td>
+      <td class="num">${plural(c.viajes_hoy, 'viaje hoy', 'viajes hoy')}</td>
+      <td>${esc(MOTIVO_FOTO[c.motivo] ?? c.motivo)}${c.motivo === 'en_fila' && c.puesto ? ` (puesto ${c.puesto})` : ''}
+        ${c.motivo === 'sin_ubicacion' && c.ubicacion_hace_s != null ? `<span class="sub"> · hace ${Math.round(c.ubicacion_hace_s / 60)} min</span>` : ''}</td>
+    </tr>`).join('')}</tbody></table>`;
+}
+
+function tablaAuditoria(lista) {
+  const cabeza = `<div class="cabeza" style="margin-top:28px"><div class="crece"><h1 style="font-size:22px">Cómo se repartió cada pedido hoy</h1>
+    <p>A quién se le ofreció cada pedido, en orden, y qué pasó. Toca "Quién estaba cerca" para ver, en ese momento, los conductores cercanos y por qué le llegó a quien le llegó. La regla: primero los que están a menos de 250 m (el que lleva menos viajes hoy), después los demás hasta 500 m; en las veredas hasta 3 km.</p></div></div>`;
+  if (!lista.length) return cabeza + `<div class="marco">${vacio('motocarro', 'Todavía no hay pedidos hoy', 'Cada pedido aparece aquí con sus ofertas.')}</div>`;
+  return cabeza + `<div class="marco"><div class="tabla-env"><table>
+    <thead><tr><th>Hora</th><th>Pedido</th><th>Ofertas, en orden</th></tr></thead>
+    <tbody>${lista.map((p) => {
+      const [tono, texto] = ESTADO_PEDIDO[p.estado] ?? ['neutro', p.estado];
+      const ofertas = (p.ofertas ?? []).length
+        ? (p.ofertas).map((o, k) => `<div style="margin-bottom:6px"><b>${k + 1}. ${movilTxt(o.movil)}</b>${o.distancia_m != null ? ` · ${metrosTxt(o.distancia_m)}` : ''} · ${esc(RESULTADO_OFERTA[o.resultado] ?? o.resultado)}${o.modo === 'radar' ? ' <span class="sub">(lo tomó de la lista abierta)</span>' : ''}
+            ${o.modo === 'directa' ? `<details><summary class="sub" style="cursor:pointer">Quién estaba cerca</summary>${fotoDespacho(o.candidatos)}</details>` : ''}</div>`).join('')
+        : '<span class="sub">No se le ofreció a nadie: no había conductores disponibles cerca.</span>';
+      return `<tr>
+        <td class="sub" style="white-space:nowrap">${esc(hora(p.at))}</td>
+        <td><span class="estado ${tono}">${esc(texto)}</span>
+          <div class="nombre" style="margin-top:4px">${esc(p.pasajero ?? 'Sin nombre')}</div>
+          <div class="sub">a ${esc(p.destino ?? 'un punto del mapa')}</div>
+          ${p.recogida ? `<div class="sub"><a target="_blank" rel="noopener" href="https://maps.google.com/?q=${p.recogida.lat},${p.recogida.lng}">Dónde lo recogían</a></div>` : ''}</td>
+        <td>${ofertas}</td>
+      </tr>`;
+    }).join('')}</tbody></table></div></div>`;
 }
 
 const MOTIVO_CANCELACION = {
@@ -1404,6 +1472,24 @@ function clienteDemo() {
       { nombre: 'Carlos Pérez', telefono: '+573000000212', numero_movil: 12, disponible: true, ubicacion_at: new Date(Date.now() - 2e4).toISOString(), min_disponible: 312, apagado_sin_senal: 0, ofertas: 9, aceptadas: 7, vencidas: 2, rechazadas: 0, viajes: 7 },
       { nombre: 'Jorge Ríos', telefono: '+573000000207', numero_movil: 7, disponible: true, ubicacion_at: new Date(Date.now() - 9e5).toISOString(), min_disponible: 245, apagado_sin_senal: 2, ofertas: 11, aceptadas: 1, vencidas: 10, rechazadas: 0, viajes: 1 },
       { nombre: 'Luis Ramírez', telefono: '+573000000215', numero_movil: 15, disponible: false, ubicacion_at: new Date(Date.now() - 7.2e6).toISOString(), min_disponible: 48, apagado_sin_senal: 1, ofertas: 2, aceptadas: 0, vencidas: 1, rechazadas: 1, viajes: 0 },
+    ],
+    op_auditoria_despacho: () => [
+      { at: new Date(Date.now() - 1.8e6).toISOString(), estado: 'convertida_en_viaje', destino: 'El Parque', pasajero: 'Ana Gómez', recogida: { lat: 5.5262, lng: -75.4597 },
+        ofertas: [
+          { at: new Date(Date.now() - 1.79e6).toISOString(), modo: 'directa', resultado: 'vencida', distancia_m: 80, movil: 8,
+            candidatos: [
+              { movil: 8, distancia_m: 80, viajes_hoy: 0, motivo: 'elegido', elegido: true },
+              { movil: 4, distancia_m: 179, viajes_hoy: 6, motivo: 'en_fila', puesto: 2 },
+              { movil: 16, distancia_m: 210, viajes_hoy: 1, motivo: 'sin_ubicacion', ubicacion_hace_s: 640 },
+              { movil: 22, distancia_m: 620, viajes_hoy: 2, motivo: 'fuera_del_limite' },
+            ] },
+          { at: new Date(Date.now() - 1.75e6).toISOString(), modo: 'directa', resultado: 'aceptada', distancia_m: 179, movil: 4,
+            candidatos: [
+              { movil: 8, distancia_m: 80, viajes_hoy: 0, motivo: 'esperando_otra_vuelta' },
+              { movil: 4, distancia_m: 179, viajes_hoy: 6, motivo: 'elegido', elegido: true },
+            ] },
+        ] },
+      { at: new Date(Date.now() - 5.4e6).toISOString(), estado: 'sin_conductor', destino: 'Hospital', pasajero: 'Luis Ramírez', recogida: null, ofertas: [] },
     ],
     op_cancelaciones: () => [
       { at: new Date(Date.now() - 1.8e6).toISOString(), motivo: 'se_demoro', destino: 'El Parque', pasajero: { nombre: 'Ana Gómez', telefono: '+573000000101' }, es_conductor: false, ofertas: 4, vencidas: 4, con_conductor: false, espera_min_s: 185 },
