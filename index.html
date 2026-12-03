@@ -814,7 +814,83 @@ async function hojaLista() {
 // En la calle (viajes en curso)
 // ============================================================================
 async function hojaViajes() {
-  const lista = await rpc('op_viajes_en_curso');
+  // Conexión de conductores y cancelaciones de hoy (0071, Don Miguel 2-dic).
+  // Si la base todavía no tiene la 0071, esas dos listas salen vacías.
+  const [lista, conexion, cancelaciones] = await Promise.all([
+    rpc('op_viajes_en_curso'),
+    rpc('op_conexion_hoy').catch(() => []),
+    rpc('op_cancelaciones', { p_dias: 1, p_limite: 100 }).catch(() => []),
+  ]);
+  return tablaEnCalle(lista) + tablaConexion(conexion) + tablaCancelaciones(cancelaciones);
+}
+
+const MOTIVO_CANCELACION = {
+  probando: 'Estaba probando la app',
+  otro_transporte: 'Consiguió otro transporte',
+  destino_equivocado: 'Se equivocó de destino',
+  ya_no: 'Ya no lo necesitaba',
+  se_demoro: 'Se demoró mucho',
+};
+
+const minutosLegibles = (m) => m >= 60 ? `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')} min` : `${m} min`;
+
+/**
+ * Cómo ha estado cada conductor hoy: cuánto estuvo Disponible, cuántas veces lo
+ * apagó el sistema por no mandar ubicación (0070), y qué hizo con las ofertas.
+ * Los minutos empiezan a contar desde el 2-dic-2026, cuando se empezó a anotar.
+ */
+function tablaConexion(lista) {
+  const cabeza = `<div class="cabeza" style="margin-top:28px"><div class="crece"><h1 style="font-size:22px">Conexión de conductores hoy</h1>
+    <p>Cuánto tiempo estuvo cada uno en Disponible y qué hizo con los viajes que le llegaron. "Se le vencieron" son ofertas que no respondió en los 40 segundos.</p></div></div>`;
+  if (!lista.length) return cabeza + `<div class="marco">${vacio('motocarro', 'Nadie se ha conectado hoy',
+    'Cuando un conductor se ponga en Disponible, aparece aquí con su tiempo conectado.')}</div>`;
+  return cabeza + `<div class="marco"><div class="tabla-env"><table>
+    <thead><tr><th>Conductor</th><th>Ahora</th><th class="num">Disponible hoy</th><th class="num">Ofertas</th><th class="num">Aceptó</th><th class="num">Se le vencieron</th><th class="num">Viajes</th></tr></thead>
+    <tbody>${lista.map((c) => {
+      const fresca = c.ubicacion_at && (Date.now() - new Date(c.ubicacion_at).getTime()) < 5 * 60 * 1000;
+      const ahora = !c.disponible ? '<span class="estado neutro">No disponible</span>'
+        : fresca ? '<span class="estado bien">Disponible</span>'
+        : '<span class="estado aviso">Sin señal</span>';
+      const vencidas = c.vencidas > 0 && c.vencidas >= c.aceptadas ? `<b style="color:var(--grave)">${numero(c.vencidas)}</b>` : numero(c.vencidas);
+      return `<tr>
+      <td><div class="nombre">${c.numero_movil ? `M${String(c.numero_movil).padStart(2, '0')} · ` : ''}${esc(c.nombre ?? 'Sin nombre')}</div>
+        <div class="sub"><a href="tel:${esc(c.telefono)}">${esc(telefonoLegible(c.telefono))}</a></div></td>
+      <td>${ahora}${c.apagado_sin_senal > 0 ? `<div class="sub">Se quedó sin señal ${plural(c.apagado_sin_senal, 'vez', 'veces')}</div>` : ''}
+        <div class="sub">Última ubicación ${esc(haceCuanto(c.ubicacion_at))}</div></td>
+      <td class="num">${minutosLegibles(c.min_disponible)}</td>
+      <td class="num">${numero(c.ofertas)}</td>
+      <td class="num">${numero(c.aceptadas)}</td>
+      <td class="num">${vencidas}</td>
+      <td class="num">${numero(c.viajes)}</td>
+    </tr>`;
+    }).join('')}</tbody></table></div></div>`;
+}
+
+/** Pedidos cancelados por el pasajero hoy, con el motivo que eligió (0071). */
+function tablaCancelaciones(lista) {
+  const conMotivo = lista.filter((c) => c.motivo);
+  const resumen = Object.entries(conMotivo.reduce((a, c) => ({ ...a, [c.motivo]: (a[c.motivo] ?? 0) + 1 }), {}))
+    .sort((a, b) => b[1] - a[1])
+    .map(([m, n]) => `${esc(MOTIVO_CANCELACION[m] ?? m)}: <b>${numero(n)}</b>`).join(' · ');
+  const cabeza = `<div class="cabeza" style="margin-top:28px"><div class="crece"><h1 style="font-size:22px">Pedidos cancelados hoy</h1>
+    <p>${lista.length ? `${plural(lista.length, 'pedido cancelado', 'pedidos cancelados')}.` : ''} ${resumen || 'El motivo aparece cuando el pasajero tiene la app actualizada.'}</p></div></div>`;
+  if (!lista.length) return cabeza + `<div class="marco">${vacio('escudo', 'Ningún pedido cancelado hoy',
+    'Cuando un pasajero cancele, aparece aquí con el motivo que eligió.')}</div>`;
+  return cabeza + `<div class="marco"><div class="tabla-env"><table>
+    <thead><tr><th>Hora</th><th>Pasajero</th><th>Motivo</th><th>Destino</th><th class="num">Ofertas</th><th class="num">Esperó al menos</th></tr></thead>
+    <tbody>${lista.map((c) => `<tr>
+      <td class="sub">${esc(hora(c.at))}</td>
+      <td><div class="nombre">${esc(c.pasajero?.nombre ?? 'Sin nombre')}${c.es_conductor ? ' <span class="estado neutro">Es conductor</span>' : ''}</div>
+        <div class="sub"><a href="tel:${esc(c.pasajero?.telefono)}">${esc(telefonoLegible(c.pasajero?.telefono))}</a></div></td>
+      <td>${c.motivo ? esc(MOTIVO_CANCELACION[c.motivo] ?? c.motivo) : '<span class="sub">Sin motivo</span>'}
+        ${c.con_conductor ? '<div class="sub">El conductor ya venía en camino</div>' : ''}</td>
+      <td>${esc(c.destino ?? 'Punto en el mapa')}</td>
+      <td class="num">${numero(c.ofertas)}${c.vencidas ? `<div class="sub">${numero(c.vencidas)} sin respuesta</div>` : ''}</td>
+      <td class="num">${c.espera_min_s != null ? `${Math.floor(c.espera_min_s / 60)}:${String(c.espera_min_s % 60).padStart(2, '0')} min` : '—'}</td>
+    </tr>`).join('')}</tbody></table></div></div>`;
+}
+
+function tablaEnCalle(lista) {
   const cabeza = `<div class="cabeza"><div class="crece"><h1>En la calle</h1>
     <p>Quién va con quién y dónde está el motocarro. Se actualiza solo cada 30 segundos.</p></div></div>`;
   if (!lista.length) {
@@ -1323,6 +1399,16 @@ function clienteDemo() {
         pasajero: { nombre: 'Luis Ramírez', telefono: '+573000000102', veces: 1 },
         conductor: { nombre: 'Jorge Ríos', telefono: '+573000000207', numero_movil: 7 },
         recogida: { lat: 5.5271, lng: -75.4588 }, referencia: null },
+    ],
+    op_conexion_hoy: () => [
+      { nombre: 'Carlos Pérez', telefono: '+573000000212', numero_movil: 12, disponible: true, ubicacion_at: new Date(Date.now() - 2e4).toISOString(), min_disponible: 312, apagado_sin_senal: 0, ofertas: 9, aceptadas: 7, vencidas: 2, rechazadas: 0, viajes: 7 },
+      { nombre: 'Jorge Ríos', telefono: '+573000000207', numero_movil: 7, disponible: true, ubicacion_at: new Date(Date.now() - 9e5).toISOString(), min_disponible: 245, apagado_sin_senal: 2, ofertas: 11, aceptadas: 1, vencidas: 10, rechazadas: 0, viajes: 1 },
+      { nombre: 'Luis Ramírez', telefono: '+573000000215', numero_movil: 15, disponible: false, ubicacion_at: new Date(Date.now() - 7.2e6).toISOString(), min_disponible: 48, apagado_sin_senal: 1, ofertas: 2, aceptadas: 0, vencidas: 1, rechazadas: 1, viajes: 0 },
+    ],
+    op_cancelaciones: () => [
+      { at: new Date(Date.now() - 1.8e6).toISOString(), motivo: 'se_demoro', destino: 'El Parque', pasajero: { nombre: 'Ana Gómez', telefono: '+573000000101' }, es_conductor: false, ofertas: 4, vencidas: 4, con_conductor: false, espera_min_s: 185 },
+      { at: new Date(Date.now() - 5.4e6).toISOString(), motivo: 'probando', destino: 'Hospital', pasajero: { nombre: 'Jorge Ríos', telefono: '+573000000207' }, es_conductor: true, ofertas: 0, vencidas: 0, con_conductor: false, espera_min_s: null },
+      { at: new Date(Date.now() - 7.0e6).toISOString(), motivo: null, destino: 'La Galería', pasajero: { nombre: 'Marta Ruiz', telefono: '+573000000103' }, es_conductor: false, ofertas: 2, vencidas: 1, con_conductor: true, espera_min_s: 95 },
     ],
     op_municipios: () => [{ id: 'm1', nombre: 'Pácora', departamento: 'Caldas', activo: true, tarifa_base: 2600, tarifa_por_km: 900, puntos: 33, conductores_disponibles: 3, conductores_verificados: 5 }],
     op_padron: () => [
