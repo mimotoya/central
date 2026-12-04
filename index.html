@@ -307,6 +307,129 @@ label { display: block; font-size: 13px; font-weight: 600; color: var(--tinta-2)
 pre.sql { background: var(--hoja-2); border: 1px solid var(--linea); padding: 12px; border-radius: 6px; font-size: 12px; overflow: auto; }
 
 /* --- Angosto ------------------------------------------------------------- */
+/* --- Pedidos (0075): cuántos se pidieron, cuántos se hicieron y dónde se caen --- */
+:root { --g-hecho: var(--bien); --g-curso: #2F6DB5; --g-cancelo: var(--grave); --g-nadie: #D19A00; --g-otro: #8A958F; }
+:root[data-tema="oscuro"] { --g-curso: #6FA8E8; --g-nadie: #E8B931; --g-otro: #84928C; }
+@media (prefers-color-scheme: dark) { :root:not([data-tema="claro"]) { --g-curso: #6FA8E8; --g-nadie: #E8B931; --g-otro: #84928C; } }
+
+.pd-seccion { margin-top: 22px; }
+.pd-seccion > h2 { font-size: 18px; font-weight: 700; margin: 0 0 4px; }
+.pd-seccion > p.sub { margin: 0 0 12px; font-size: 13px; }
+
+.pd-kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+.pd-kpi { background: var(--hoja); border: 1px solid var(--linea); border-radius: 10px; box-shadow: var(--sombra);
+  padding: 14px 16px 12px; display: flex; flex-direction: column; gap: 2px; min-width: 0; position: relative; overflow: hidden; }
+.pd-kpi.principal { background: var(--bosque); border-color: var(--bosque); color: #fff; }
+.pd-kpi .que { font-size: 12.5px; font-weight: 600; color: var(--tinta-3); display: flex; align-items: center; gap: 6px; }
+.pd-kpi.principal .que, .pd-kpi.principal .detalle { color: var(--sobre-bosque-2); }
+.pd-kpi .cuanto { font-family: "Barlow Semi Condensed", "Poppins", sans-serif; font-variant-numeric: tabular-nums;
+  font-size: 40px; line-height: 1; font-weight: 700; margin-top: 4px; letter-spacing: -.01em; }
+.pd-kpi .cuanto small { font-size: 18px; font-weight: 600; color: var(--tinta-3); margin-left: 4px; }
+.pd-kpi.principal .cuanto small { color: var(--sobre-bosque-2); }
+.pd-kpi .detalle { font-size: 12.5px; color: var(--tinta-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pd-kpi .cambio { font-size: 12px; font-weight: 600; margin-top: 6px; display: inline-flex; gap: 4px; align-items: center; }
+.pd-kpi .cambio.bien { color: var(--bien); } .pd-kpi .cambio.mal { color: var(--grave); } .pd-kpi .cambio.igual { color: var(--tinta-3); }
+.pd-kpi.principal .cambio { color: var(--sobre-bosque); }
+.pd-kpi .chispa { height: 30px; margin-top: 8px; }
+.pd-kpi .chispa svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.pd-kpi .punto { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex: none; }
+
+/* Lo que hay que mirar */
+.pd-alertas { display: grid; gap: 10px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.pd-alerta { display: grid; grid-template-columns: 34px 1fr; gap: 4px 12px; padding: 14px 16px; border-radius: 10px;
+  background: var(--hoja); border: 1px solid var(--linea); border-left: 4px solid var(--tinta-3); box-shadow: var(--sombra); }
+.pd-alerta.grave { border-left-color: var(--grave); } .pd-alerta.aviso { border-left-color: var(--g-nadie); } .pd-alerta.bien { border-left-color: var(--bien); }
+.pd-alerta .icono { grid-row: span 2; width: 34px; height: 34px; border-radius: 8px; display: grid; place-items: center; font-size: 17px; font-weight: 700; }
+.pd-alerta.grave .icono { background: var(--grave-fondo); color: var(--grave); }
+.pd-alerta.aviso .icono { background: var(--aviso-fondo); color: var(--aviso); }
+.pd-alerta.bien .icono { background: var(--bien-fondo); color: var(--bien); }
+.pd-alerta .titulo { font-weight: 600; font-size: 14px; line-height: 1.35; }
+.pd-alerta .hacer { font-size: 12.5px; color: var(--tinta-2); }
+.pd-alerta .hacer b { color: var(--tinta); font-weight: 600; }
+
+/* Cómo terminaron: barra 100 % */
+.pd-tarjeta { background: var(--hoja); border: 1px solid var(--linea); border-radius: 10px; box-shadow: var(--sombra); padding: 16px 18px; min-width: 0; }
+.pd-tarjeta h3 { font-size: 15px; font-weight: 700; margin: 0; }
+.pd-tarjeta .sub { margin: 2px 0 12px; }
+.pd-barra { display: flex; gap: 2px; height: 30px; border-radius: 6px; overflow: hidden; background: var(--hoja-2); }
+.pd-barra i { display: block; min-width: 3px; cursor: pointer; transition: opacity .15s; }
+.pd-barra:hover i { opacity: .55; } .pd-barra i:hover { opacity: 1; }
+.pd-leyenda { display: flex; flex-wrap: wrap; gap: 6px 8px; margin-top: 12px; }
+.pd-leyenda button { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--linea); background: var(--hoja);
+  border-radius: 999px; padding: 5px 12px 5px 10px; font-size: 13px; color: var(--tinta); }
+.pd-leyenda button:hover { border-color: var(--tinta-3); }
+.pd-leyenda button[aria-pressed="true"] { border-color: var(--tinta); box-shadow: inset 0 0 0 1px var(--tinta); }
+.pd-leyenda .n { font-family: "Barlow Semi Condensed", sans-serif; font-weight: 700; font-size: 15px; }
+.pd-leyenda .pc { color: var(--tinta-3); font-size: 12px; }
+.pd-muestra { width: 12px; height: 12px; border-radius: 3px; display: inline-block; flex: none; }
+
+.pd-dos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+
+/* Barras horizontales (causas, motivos) */
+.pd-hbarras { display: grid; gap: 12px; }
+.pd-hbarra .fila { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
+.pd-hbarra .nombre { font-weight: 600; font-size: 13.5px; }
+.pd-hbarra .cifra { font-family: "Barlow Semi Condensed", sans-serif; font-weight: 700; font-size: 16px; white-space: nowrap; }
+.pd-hbarra .cifra small { font-family: "Poppins", sans-serif; font-weight: 500; font-size: 12px; color: var(--tinta-3); margin-left: 4px; }
+.pd-hbarra .riel { height: 10px; background: var(--hoja-2); border-radius: 0 4px 4px 0; margin-top: 5px; }
+.pd-hbarra .riel i { display: block; height: 100%; border-radius: 0 4px 4px 0; min-width: 3px; }
+.pd-hbarra .que-es { font-size: 12px; color: var(--tinta-3); margin-top: 4px; }
+
+/* Gráficos de columnas y de líneas (HTML + SVG, nítidos en celular) */
+.graf { display: grid; grid-template-columns: 34px 1fr; grid-template-rows: 190px auto; column-gap: 6px; }
+.graf.bajo { grid-template-rows: 150px auto; }
+.graf-y { position: relative; }
+.graf-y span { position: absolute; right: 0; transform: translateY(50%); font-size: 11px; color: var(--tinta-3); font-variant-numeric: tabular-nums; }
+.graf-area { position: relative; border-bottom: 1px solid var(--linea); }
+.graf-linea { position: absolute; left: 0; right: 0; height: 0; border-top: 1px solid var(--linea-suave); }
+.graf-ref { position: absolute; left: 0; right: 0; height: 0; border-top: 1.5px dashed var(--tinta-3); }
+.graf-ref span { position: absolute; right: 0; top: -18px; font-size: 11px; color: var(--tinta-2); background: var(--hoja); padding: 0 4px; }
+.cols { position: absolute; inset: 0; display: flex; align-items: flex-end; gap: 3px; }
+.col { flex: 1; height: 100%; display: flex; align-items: flex-end; justify-content: center; position: relative; cursor: default; min-width: 0; }
+.col:hover { background: color-mix(in srgb, var(--tinta) 5%, transparent); border-radius: 4px 4px 0 0; }
+.pila { width: min(78%, 34px); display: flex; flex-direction: column-reverse; gap: 2px; border-radius: 4px 4px 0 0; overflow: hidden; }
+.pila i { display: block; min-height: 2px; }
+.col .rotulo { position: absolute; left: 50%; transform: translateX(-50%); font-size: 11px; font-weight: 600; white-space: nowrap; color: var(--tinta-2); }
+.col .rotulo.mal { color: var(--grave); }
+.graf-x { grid-column: 2; display: flex; gap: 3px; margin-top: 6px; }
+.graf-x span { flex: 1; min-width: 0; text-align: center; font-size: 11px; color: var(--tinta-3); white-space: nowrap; overflow: visible; }
+.graf-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.graf-svg polyline { fill: none; stroke-width: 2; vector-effect: non-scaling-stroke; stroke-linejoin: round; stroke-linecap: round; }
+.graf-dot { position: absolute; width: 8px; height: 8px; border-radius: 50%; transform: translate(-50%, 50%); box-shadow: 0 0 0 2px var(--hoja); pointer-events: none; }
+.graf-fin { position: absolute; transform: translate(8px, 50%); font-size: 11.5px; font-weight: 600; color: var(--tinta); white-space: nowrap; pointer-events: none; background: var(--hoja); padding: 0 3px; border-radius: 3px; }
+.cols.toque .col:hover { background: color-mix(in srgb, var(--tinta) 6%, transparent); }
+.graf-leyenda { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0 0 10px; font-size: 12.5px; color: var(--tinta-2); }
+.graf-leyenda span { display: inline-flex; align-items: center; gap: 6px; }
+.graf-leyenda .trazo { width: 16px; height: 0; border-top: 2px solid; display: inline-block; }
+.graf-leyenda .trazo.raya { border-top-style: dashed; border-top-width: 1.5px; }
+
+#tip { position: fixed; z-index: 60; display: none; pointer-events: none; min-width: 170px; max-width: 280px;
+  background: var(--hoja); color: var(--tinta); border: 1px solid var(--linea); border-radius: 8px;
+  box-shadow: 0 12px 30px -8px rgba(0,0,0,.35); padding: 10px 12px; font-size: 12.5px; }
+#tip .t { font-weight: 700; margin-bottom: 6px; }
+#tip .l { display: flex; align-items: center; gap: 8px; justify-content: space-between; padding: 1px 0; }
+#tip .l span { display: inline-flex; align-items: center; gap: 6px; color: var(--tinta-2); }
+#tip .l b { font-variant-numeric: tabular-nums; }
+#tip .pie { border-top: 1px solid var(--linea-suave); margin-top: 6px; padding-top: 6px; color: var(--tinta-2); }
+
+.pd-lista-cabeza { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.pd-detalle { font-size: 12.5px; color: var(--tinta-2); }
+.pd-detalle b { color: var(--tinta); }
+.chip-conductor { font-size: 11px; font-weight: 600; color: var(--tinta-2); border: 1px solid var(--linea); border-radius: 4px; padding: 0 5px; margin-left: 6px; }
+
+@media (max-width: 1100px) {
+  .pd-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .pd-dos, .pd-alertas { grid-template-columns: 1fr; }
+}
+@media (max-width: 760px) {
+  .pd-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .pd-kpi.principal { grid-column: span 2; }
+  .pd-kpi .cuanto { font-size: 32px; }
+  .graf { grid-template-columns: 28px 1fr; grid-template-rows: 160px auto; }
+  .cols, .graf-x { gap: 1px; }
+  .pd-tarjeta { padding: 14px; }
+}
+
 @media (max-width: 1100px) {
   .franja { grid-template-columns: repeat(4, minmax(0, 1fr)); row-gap: 14px; }
   .dato:nth-child(5) { border-left: 0; padding-left: 0; }
@@ -436,6 +559,7 @@ function textoError(e) {
   if (ml.includes('should be different')) return 'La contraseña nueva tiene que ser distinta a la anterior.';
   if (ml.includes('password should be at least')) return 'La contraseña debe tener al menos 8 caracteres.';
   if (m.includes('Failed to fetch')) return 'No hay conexión. Revisa el internet de este computador.';
+  if (m.includes('op_pedidos')) return 'Falta aplicar la migración 0075 en la base de datos (npx supabase db push).';
   if (m.includes('op_acumulado') && m.toLowerCase().includes('function')) return 'Falta aplicar la migración 0062 en la base de datos (npx supabase db push).';
   return m;
 }
@@ -532,6 +656,7 @@ const PESTANAS = [
   { id: 'conductores', titulo: 'Conductores' },
   { id: 'lista',       titulo: 'Lista oficial' },
   { id: 'viajes',      titulo: 'En la calle' },
+  { id: 'pedidos',     titulo: 'Pedidos' },
   { id: 'caja',        titulo: 'Caja' },
   { id: 'seguridad',   titulo: 'Seguridad' },
   { id: 'municipios',  titulo: 'Pueblos y tarifas' },
@@ -907,6 +1032,503 @@ const MOTIVO_CANCELACION = {
   se_demoro: 'Se demoró mucho',
 };
 
+// ============================================================================
+// Pedidos (0075, 4-dic): cuántos se pidieron, cuántos se hicieron, cuántos se
+// cayeron y POR QUÉ. Las gráficas están pensadas para ver dónde está el error
+// (qué causa, a qué hora) y si va mejorando o empeorando.
+// ============================================================================
+const pedidosVista = { rango: 'hoy', filtro: 'todos', mostrar: 60 };
+let ultimosPedidos = null;
+let tips = [];
+const tip = (html) => { tips.push(html); return `data-tip="${tips.length - 1}"`; };
+
+const RANGOS_PEDIDOS = [
+  ['hoy', 'Hoy', 'ayer a esta hora'],
+  ['ayer', 'Ayer', 'anteayer'],
+  ['7d', 'Últimos 7 días', 'los 7 días anteriores'],
+  ['30d', 'Últimos 30 días', 'los 30 días anteriores'],
+];
+const RESULTADO = {
+  terminado:             ['hecho',   'Se hizo el viaje'],
+  en_curso:              ['curso',   'En curso'],
+  cancelo_antes:         ['cancelo', 'Canceló el pasajero'],
+  cancelo_con_conductor: ['cancelo', 'Canceló con el conductor en camino'],
+  sin_conductor:         ['nadie',   'Nadie lo tomó'],
+  se_quedo_buscando:     ['nadie',   'Se quedó buscando'],
+  no_se_presento:        ['otro',    'El pasajero no salió'],
+  cancelo_conductor:     ['otro',    'Lo canceló el conductor'],
+  otro:                  ['otro',    'Otro'],
+};
+const GRUPOS = [
+  ['hecho',   'Se hicieron',         'bien'],
+  ['curso',   'En curso',            'neutro'],
+  ['cancelo', 'Canceló el pasajero', 'grave'],
+  ['nadie',   'Nadie lo tomó',       'aviso'],
+  ['otro',    'Otros',               'neutro'],
+];
+const nombreGrupo = Object.fromEntries(GRUPOS.map(([g, t]) => [g, t]));
+const CAUSA = {
+  no_respondieron:       ['Se ofreció y nadie contestó', 'La oferta les llegó a conductores y se venció o la rechazaron.'],
+  nadie_cerca:           ['No había conductores cerca', 'No había ningún conductor disponible dentro del límite: faltan conectados a esa hora o en esa zona.'],
+  cancelo_con_conductor: ['Canceló con el conductor en camino', 'Ya tenía conductor asignado y canceló.'],
+  no_se_presento:        ['El pasajero no salió', 'El conductor llegó y el pasajero no apareció.'],
+  cancelo_conductor:     ['Lo canceló el conductor', 'El conductor aceptó y después canceló.'],
+  otro:                  ['Otro', ''],
+};
+const MOTIVO_PEDIDO = { ...MOTIVO_CANCELACION, sin_motivo: 'No dijo (tenía la app sin actualizar)' };
+
+const pct = (a, b) => (b ? Math.round((100 * a) / b) : 0);
+const fechaCo = (iso) => new Date(iso).toLocaleDateString('en-CA', { timeZone: 'America/Bogota' });
+const horaTxt = (h) => (h === 0 ? '12 a. m.' : h < 12 ? `${h} a. m.` : h === 12 ? '12 m.' : `${h - 12} p. m.`);
+const duracionTxt = (s) => (s == null ? '—' : s < 60 ? `${Math.round(s)} s` : `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')} min`);
+const diaCorto = (iso) => new Date(iso + 'T12:00:00Z').toLocaleDateString('es-CO', { weekday: 'short', day: 'numeric', timeZone: 'UTC' }).replace(/[.,]/g, '');
+const etiquetaCubeta = (t, porHora) => (porHora ? horaTxt(+t.slice(11, 13)) : diaCorto(t.slice(0, 10)));
+const muestra = (g) => `<span class="pd-muestra" style="background:var(--g-${g})"></span>`;
+
+function gruposDe(resultados) {
+  const g = { hecho: 0, curso: 0, cancelo: 0, nadie: 0, otro: 0 };
+  for (const [k, n] of Object.entries(resultados ?? {})) g[RESULTADO[k]?.[0] ?? 'otro'] += Number(n) || 0;
+  return g;
+}
+
+// Éxito = se hicieron / los que ya terminaron de alguna forma (sin contar los en curso).
+const tasaExito = (hechos, total, enCurso = 0) => (total - enCurso > 0 ? (100 * hechos) / (total - enCurso) : null);
+
+function cubetasVisibles(d) {
+  let s = (d.serie ?? []).map((c) => ({ ...c, total: c.terminado + c.en_curso + c.cancelado + c.sin_conductor + c.otros }));
+  if (d.por_hora) {
+    // Se recortan las horas vacías de la madrugada; desde las 6 a. m. siempre se ven.
+    const primera = s.findIndex((c) => c.total > 0);
+    const seis = s.findIndex((c) => +c.t.slice(11, 13) >= 6);
+    const desde = Math.min(primera < 0 ? s.length : primera, seis < 0 ? s.length : seis);
+    s = s.slice(desde);
+  }
+  return s;
+}
+
+function pasoEscala(max) {
+  for (const p of [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500]) if (max / p <= 5) return p;
+  return 1000;
+}
+
+// --- Gráficos ----------------------------------------------------------------
+function graficoColumnas({ cubs, capas, etiqueta, tipDe, rotulo, bajo = false }) {
+  const max = Math.max(1, ...cubs.map((c) => capas.reduce((a, [k]) => a + (c[k] || 0), 0)));
+  const paso = pasoEscala(max);
+  const tope = Math.ceil(max / paso) * paso;
+  const lineas = [];
+  for (let v = 0; v <= tope; v += paso) lineas.push(v);
+  const cada = Math.ceil(cubs.length / (window.innerWidth < 760 ? 6 : 12));
+  return `<div class="graf${bajo ? ' bajo' : ''}">
+    <div class="graf-y">${lineas.map((v) => `<span style="bottom:${(100 * v) / tope}%">${v}</span>`).join('')}</div>
+    <div class="graf-area">${lineas.slice(1).map((v) => `<i class="graf-linea" style="bottom:${(100 * v) / tope}%"></i>`).join('')}
+      <div class="cols">${cubs.map((c) => {
+        const alto = capas.reduce((a, [k]) => a + (c[k] || 0), 0);
+        const r = rotulo ? rotulo(c) : null;
+        return `<div class="col" ${tip(tipDe(c))}>
+          ${r ? `<span class="rotulo ${r.mal ? 'mal' : ''}" style="bottom:calc(${(100 * alto) / tope}% + 4px)">${r.texto}</span>` : ''}
+          <div class="pila" style="height:${(100 * alto) / tope}%">${capas.filter(([k]) => c[k] > 0)
+            .map(([k, g]) => `<i style="flex:${c[k]};background:var(--g-${g})"></i>`).join('')}</div></div>`;
+      }).join('')}</div></div>
+    <div class="graf-x">${cubs.map((c, i) => `<span>${i % cada === 0 ? etiqueta(c) : ''}</span>`).join('')}</div>
+  </div>`;
+}
+
+function graficoLineas({ cubs, series, etiqueta, tipDe, referencia }) {
+  const n = cubs.length;
+  const x = (i) => ((i + 0.5) / n) * 100;
+  const tramos = (vals) => {
+    const out = []; let cur = [];
+    vals.forEach((v, i) => { if (v == null) { if (cur.length) out.push(cur); cur = []; } else cur.push(`${x(i)},${100 - v}`); });
+    if (cur.length) out.push(cur);
+    return out;
+  };
+  const cada = Math.ceil(n / (window.innerWidth < 760 ? 6 : 12));
+  const finales = series.map((s) => {
+    const i = s.valores.map((v, k) => (v == null ? -1 : k)).filter((k) => k >= 0).pop();
+    return i == null ? null : { i, v: s.valores[i], s };
+  }).filter(Boolean);
+  if (finales.length === 2 && Math.abs(finales[0].v - finales[1].v) < 9) {
+    const [a, b] = finales[0].v >= finales[1].v ? finales : [finales[1], finales[0]];
+    a.ajuste = 5; b.ajuste = -5;
+  }
+  return `<div class="graf bajo">
+    <div class="graf-y">${[0, 25, 50, 75, 100].map((v) => `<span style="bottom:${v}%">${v}%</span>`).join('')}</div>
+    <div class="graf-area">${[25, 50, 75, 100].map((v) => `<i class="graf-linea" style="bottom:${v}%"></i>`).join('')}
+      ${referencia != null ? `<i class="graf-ref" style="bottom:${referencia.valor}%"><span>${esc(referencia.texto)}</span></i>` : ''}
+      <svg class="graf-svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+        ${series.map((s) => tramos(s.valores).map((t) => `<polyline points="${t.join(' ')}" style="stroke:var(--g-${s.color})"/>`).join('')).join('')}
+      </svg>
+      ${series.map((s) => s.valores.map((v, i) => (v == null ? '' : `<i class="graf-dot" style="left:${x(i)}%;bottom:${v}%;background:var(--g-${s.color})"></i>`)).join('')).join('')}
+      ${finales.map((f) => `<span class="graf-fin" style="left:${x(f.i)}%;bottom:calc(${f.v}% + ${f.ajuste ?? 0}px)">${Math.round(f.v)}%</span>`).join('')}
+      <div class="cols">${cubs.map((c) => `<div class="col" ${tip(tipDe(c))}></div>`).join('')}</div>
+    </div>
+    <div class="graf-x">${cubs.map((c, i) => `<span>${i % cada === 0 ? etiqueta(c) : ''}</span>`).join('')}</div>
+  </div>`;
+}
+
+function chispa(valores, color) {
+  const v = valores.map((x) => (x == null ? null : x));
+  const nums = v.filter((x) => x != null);
+  if (nums.length < 2) return '';
+  const max = Math.max(...nums), min = Math.min(...nums);
+  const rango = max - min || 1;
+  const pts = v.map((y, i) => (y == null ? null : `${(i / (v.length - 1)) * 100},${28 - ((y - min) / rango) * 24}`)).filter(Boolean);
+  return `<div class="chispa"><svg viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true">
+    <polyline points="${pts.join(' ')}" style="fill:none;stroke:${color};stroke-width:2;vector-effect:non-scaling-stroke;stroke-linejoin:round"/></svg></div>`;
+}
+
+function tipCubeta(c, porHora) {
+  const ex = tasaExito(c.terminado, c.total, c.en_curso);
+  const lineas = [['hecho', c.terminado], ['curso', c.en_curso], ['cancelo', c.cancelado], ['nadie', c.sin_conductor], ['otro', c.otros]]
+    .filter(([, n]) => n > 0)
+    .map(([g, n]) => `<div class="l"><span>${muestra(g)}${nombreGrupo[g]}</span><b>${n}</b></div>`).join('');
+  const titulo = porHora ? `${etiquetaCubeta(c.t, true)} a ${horaTxt((+c.t.slice(11, 13) + 1) % 24)}` : nombreDia(c.t.slice(0, 10));
+  return `<div class="t">${esc(titulo)} · ${plural(c.total, 'pedido', 'pedidos')}</div>${lineas || '<div class="sub">Sin pedidos</div>'}
+    ${c.total ? `<div class="pie">${ex == null ? 'Todavía en curso' : `Se hicieron el <b>${Math.round(ex)}%</b>`}${c.ofertas ? `<br>Ofertas sin respuesta: <b>${c.vencidas} de ${c.ofertas}</b>` : ''}</div>` : ''}`;
+}
+
+// --- Secciones -----------------------------------------------------------------
+function pedidosCabeza() {
+  return `<div class="cabeza"><div class="crece"><h1>Pedidos</h1>
+      <p>Todo lo que pidieron los pasajeros, cómo terminó cada pedido y dónde se están cayendo. No cuenta las cuentas de prueba.</p></div>
+    <div class="segmentos" role="group" aria-label="Periodo">
+      ${RANGOS_PEDIDOS.map(([v, t]) => `<button data-prango="${v}" aria-pressed="${pedidosVista.rango === v}">${t}</button>`).join('')}
+    </div></div>`;
+}
+
+function cambioTxt(actual, antes, { unidad = '', mejorSiSube = true, pts = false } = {}) {
+  if (antes == null || actual == null) return '';
+  const dif = Math.round(actual - antes);
+  const comp = RANGOS_PEDIDOS.find(([v]) => v === pedidosVista.rango)?.[2] ?? 'antes';
+  if (dif === 0) return `<span class="cambio igual">= igual que ${comp}</span>`;
+  const bueno = (dif > 0) === mejorSiSube;
+  return `<span class="cambio ${bueno ? 'bien' : 'mal'}">${dif > 0 ? '▲' : '▼'} ${Math.abs(dif)}${pts ? ' pts' : unidad} vs ${comp}</span>`;
+}
+
+function pedidosKpis(d, cubs) {
+  const g = gruposDe(d.resultados);
+  const terminaron = d.total - g.curso;
+  const exito = tasaExito(g.hecho, d.total, g.curso);
+  const ant = d.anterior ?? {};
+  const exitoAnt = ant.total ? (100 * ant.terminado) / ant.total : null;
+  const sinViaje = Math.max(0, (d.pasajeros ?? 0) - (d.pasajeros_atendidos ?? 0));
+  const vencPct = d.ofertas ? (100 * d.ofertas_vencidas) / d.ofertas : null;
+  const chTotal = chispa(cubs.map((c) => c.total), 'var(--sobre-bosque)');
+  const chExito = chispa(cubs.map((c) => tasaExito(c.terminado, c.total, c.en_curso)), 'var(--g-hecho)');
+  const chVenc = chispa(cubs.map((c) => (c.ofertas ? (100 * c.vencidas) / c.ofertas : null)), 'var(--g-cancelo)');
+  return `<div class="pd-kpis">
+    <div class="pd-kpi principal"><div class="que">Pedidos</div>
+      <div class="cuanto">${numero(d.total)}</div>
+      <div class="detalle">de ${plural(d.pasajeros ?? 0, 'persona', 'personas')}${d.de_conductores ? ` · ${d.de_conductores} de conductores` : ''}</div>
+      ${cambioTxt(d.total, ant.total, { mejorSiSube: true })}${chTotal}</div>
+    <div class="pd-kpi" ${tip(`<div class="t">Se hicieron</div>Pedidos que terminaron en viaje, sobre los que ya se resolvieron (${numero(terminaron)}). Los que están en curso no cuentan todavía.`)}>
+      <div class="que"><span class="punto" style="background:var(--g-hecho)"></span>Se hicieron</div>
+      <div class="cuanto">${exito == null ? '—' : Math.round(exito) + '%'}<small>${numero(g.hecho)}</small></div>
+      <div class="detalle">${numero(g.hecho)} de ${numero(terminaron)} pedidos</div>
+      ${cambioTxt(exito, exitoAnt, { pts: true })}${chExito}</div>
+    <div class="pd-kpi"><div class="que"><span class="punto" style="background:var(--g-cancelo)"></span>Se cayeron</div>
+      <div class="cuanto">${numero(terminaron - g.hecho)}<small>${terminaron ? pct(terminaron - g.hecho, terminaron) + '%' : ''}</small></div>
+      <div class="detalle">${numero(g.cancelo)} cancelados · ${numero(g.nadie)} nadie lo tomó</div></div>
+    <div class="pd-kpi" ${tip(`<div class="t">Personas sin viaje</div>Personas que pidieron y no lograron ningún viaje en el periodo, aunque hayan intentado varias veces.`)}>
+      <div class="que"><span class="punto" style="background:var(--g-nadie)"></span>Personas sin viaje</div>
+      <div class="cuanto">${numero(sinViaje)}<small>de ${numero(d.pasajeros ?? 0)}</small></div>
+      <div class="detalle">${numero(d.pasajeros_atendidos ?? 0)} sí lograron su viaje</div></div>
+    <div class="pd-kpi" ${tip(`<div class="t">Ofertas sin respuesta</div>De todas las ofertas que les llegaron a los conductores, cuántas se vencieron sin que nadie las aceptara. Es la causa número uno de pedidos caídos.`)}>
+      <div class="que"><span class="punto" style="background:var(--g-cancelo)"></span>Ofertas sin respuesta</div>
+      <div class="cuanto">${vencPct == null ? '—' : Math.round(vencPct) + '%'}</div>
+      <div class="detalle">${numero(d.ofertas_vencidas ?? 0)} de ${numero(d.ofertas ?? 0)} se vencieron</div>
+      ${chVenc}</div>
+  </div>`;
+}
+
+// "Lo que hay que mirar": frases armadas con los datos, de la más grave a la menos.
+function pedidosAlertas(d) {
+  const g = gruposDe(d.resultados);
+  const comp = RANGOS_PEDIDOS.find(([v]) => v === pedidosVista.rango)?.[2] ?? 'antes';
+  const terminaron = d.total - g.curso;
+  const items = [];
+  const causas = d.causas ?? {};
+  const caidos = Object.values(causas).reduce((a, b) => a + b, 0);
+
+  if (d.ofertas >= 5 && d.ofertas_vencidas / d.ofertas >= 0.35) {
+    const de10 = Math.round((10 * d.ofertas_vencidas) / d.ofertas);
+    items.push({ peso: 100 * d.ofertas_vencidas / d.ofertas, tono: 'grave', icono: '!',
+      titulo: `${de10} de cada 10 ofertas se vencieron sin respuesta (${numero(d.ofertas_vencidas)} de ${numero(d.ofertas)}).`,
+      hacer: `Por eso se cayeron <b>${plural(causas.no_respondieron ?? 0, 'pedido', 'pedidos')}</b>. En <b>En la calle → Conexión de hoy</b> se ve qué conductores dejan vencer más ofertas.` });
+  }
+  if ((causas.nadie_cerca ?? 0) >= 3 && caidos && causas.nadie_cerca / caidos >= 0.25) {
+    items.push({ peso: 60 + 40 * causas.nadie_cerca / caidos, tono: 'grave', icono: '!',
+      titulo: `${plural(causas.nadie_cerca, 'pedido', 'pedidos')} sin un solo conductor disponible cerca.`,
+      hacer: 'No había nadie conectado a esa hora o en esa zona. Mira abajo en qué horas pasa.' });
+  }
+  // Peor franja: hasta 3 horas seguidas con más pedidos caídos (mínimo 4) y menos del 40 % de éxito.
+  const hh = d.hora_del_dia ?? [];
+  let mejor = null;
+  for (let i = 0; i < hh.length; i++) {
+    for (let j = i; j < Math.min(hh.length, i + 3); j++) {
+      if (hh[j].h - hh[i].h !== j - i) break;
+      const tramo = hh.slice(i, j + 1);
+      const tot = tramo.reduce((a, x) => a + x.total, 0);
+      const cai = tramo.reduce((a, x) => a + x.caidos, 0);
+      const ter = tramo.reduce((a, x) => a + x.terminado, 0);
+      if (cai >= 4 && ter / tot < 0.4 && (!mejor || cai > mejor.cai)) mejor = { desde: hh[i].h, hasta: hh[j].h + 1, tot, cai, ter };
+    }
+  }
+  if (mejor) {
+    items.push({ peso: 70 + mejor.cai, tono: 'grave', icono: '◷',
+      titulo: `Entre ${horaTxt(mejor.desde)} y ${horaTxt(mejor.hasta % 24)} se cayeron ${mejor.cai} de ${mejor.tot} pedidos${mejor.ter ? '' : ': ninguno se hizo'}.`,
+      hacer: 'Es la franja más débil. Hace falta tener conductores conectados (y respondiendo) a esa hora.' });
+  }
+  const exito = tasaExito(g.hecho, d.total, g.curso);
+  const ant = d.anterior ?? {};
+  if (exito != null && ant.total >= 5) {
+    const antes = (100 * ant.terminado) / ant.total;
+    const dif = exito - antes;
+    if (Math.abs(dif) >= 10) {
+      items.push({ peso: Math.abs(dif), tono: dif < 0 ? 'grave' : 'bien', icono: dif < 0 ? '▼' : '▲',
+        titulo: `Se hicieron el ${Math.round(exito)}% de los pedidos; ${comp}, el ${Math.round(antes)}%.`,
+        hacer: dif < 0 ? 'Va peor que antes. Mira en la gráfica de tendencia cuándo empezó a bajar.' : 'Va mejor que antes.' });
+    }
+  }
+  const motivos = d.motivos ?? {};
+  if ((motivos.se_demoro ?? 0) >= 3) {
+    items.push({ peso: 40 + motivos.se_demoro, tono: 'aviso', icono: '…',
+      titulo: `${plural(motivos.se_demoro, 'pasajero canceló', 'pasajeros cancelaron')} porque «se demoró mucho».`,
+      hacer: 'Estaban esperando ofertas que nadie contestaba: es el mismo problema de las ofertas vencidas.' });
+  }
+  const colgados = d.resultados?.se_quedo_buscando ?? 0;
+  if (colgados > 0) {
+    items.push({ peso: 30 + colgados, tono: 'aviso', icono: '?',
+      titulo: `${plural(colgados, 'pedido se quedó', 'pedidos se quedaron')} "buscando" sin cerrarse.`,
+      hacer: 'Pasa cuando la app del pasajero se cierra antes de que termine la búsqueda. Lo estamos corrigiendo en el sistema.' });
+  }
+  if (!items.length && terminaron >= 3) {
+    items.push({ peso: 0, tono: 'bien', icono: '✓', titulo: 'No se ve nada fuera de lo normal en este periodo.', hacer: '' });
+  }
+  if (!items.length) return '';
+  items.sort((a, b) => b.peso - a.peso);
+  return `<section class="pd-seccion"><h2>Lo que hay que mirar</h2>
+    <p class="sub">Sale solo de los datos del periodo. Lo más grave primero.</p>
+    <div class="pd-alertas">${items.slice(0, 4).map((x) => `<div class="pd-alerta ${x.tono}">
+      <span class="icono" aria-hidden="true">${x.icono}</span><div class="titulo">${x.titulo}</div><div class="hacer">${x.hacer}</div></div>`).join('')}
+    </div></section>`;
+}
+
+function pedidosComposicion(d) {
+  const g = gruposDe(d.resultados);
+  if (!d.total) return '';
+  const visibles = GRUPOS.filter(([k]) => g[k] > 0);
+  return `<section class="pd-seccion"><div class="pd-tarjeta">
+    <h3>Cómo terminaron los ${plural(d.total, 'pedido', 'pedidos')}</h3>
+    <p class="sub">Toca un color para ver esos pedidos en la lista de abajo.</p>
+    <div class="pd-barra">${visibles.map(([k, t]) => `<i data-pfiltro="${k}" data-ir="1" style="flex:${g[k]};background:var(--g-${k})" ${tip(`<div class="t">${t}</div><b>${numero(g[k])}</b> pedidos · ${pct(g[k], d.total)}%`)}></i>`).join('')}</div>
+    <div class="pd-leyenda">${visibles.map(([k, t]) => `<button data-pfiltro="${k}" data-ir="1" aria-pressed="${pedidosVista.filtro === k}">${muestra(k)}${t} <span class="n">${numero(g[k])}</span><span class="pc">${pct(g[k], d.total)}%</span></button>`).join('')}</div>
+  </div></section>`;
+}
+
+function barrasH(filas, total, color) {
+  const max = Math.max(1, ...filas.map((f) => f.n));
+  return `<div class="pd-hbarras">${filas.map((f) => `<div class="pd-hbarra">
+    <div class="fila"><span class="nombre">${esc(f.nombre)}</span><span class="cifra">${numero(f.n)}<small>${pct(f.n, total)}%</small></span></div>
+    <div class="riel"><i style="width:${(100 * f.n) / max}%;background:${color}"></i></div>
+    ${f.que ? `<div class="que-es">${esc(f.que)}</div>` : ''}</div>`).join('')}</div>`;
+}
+
+function pedidosCausas(d) {
+  const causas = Object.entries(d.causas ?? {}).map(([k, n]) => ({ nombre: CAUSA[k]?.[0] ?? k, que: CAUSA[k]?.[1] ?? '', n }))
+    .sort((a, b) => b.n - a.n);
+  const totalCaidos = causas.reduce((a, c) => a + c.n, 0);
+  const motivos = Object.entries(d.motivos ?? {}).map(([k, n]) => ({ nombre: MOTIVO_PEDIDO[k] ?? k, n, k }))
+    .sort((a, b) => (a.k === 'sin_motivo') - (b.k === 'sin_motivo') || b.n - a.n);
+  const totalMotivos = motivos.reduce((a, c) => a + c.n, 0);
+  if (!totalCaidos && !totalMotivos) return '';
+  return `<section class="pd-seccion"><h2>Dónde se caen</h2>
+    <p class="sub">La causa que deja ver el sistema y lo que dijo el pasajero al cancelar.</p>
+    <div class="pd-dos">
+      <div class="pd-tarjeta"><h3>Por qué se cayeron</h3><p class="sub">${plural(totalCaidos, 'pedido caído', 'pedidos caídos')}, según lo que pasó con las ofertas.</p>
+        ${totalCaidos ? barrasH(causas, totalCaidos, 'var(--g-cancelo)') : '<span class="sub">Ninguno se cayó.</span>'}</div>
+      <div class="pd-tarjeta"><h3>Lo que respondió el pasajero</h3><p class="sub">${plural(totalMotivos, 'cancelación', 'cancelaciones')}. La pregunta «¿Por qué cancelas?» está desde el 2 de diciembre.</p>
+        ${totalMotivos ? barrasH(motivos, totalMotivos, 'var(--tinta-3)') : '<span class="sub">Nadie canceló.</span>'}</div>
+    </div></section>`;
+}
+
+function pedidosTendencia(d, cubs) {
+  if (!cubs.length || !d.total) return '';
+  const porHora = d.por_hora;
+  const etiqueta = (c) => etiquetaCubeta(c.t, porHora);
+  const ant = d.anterior ?? {};
+  const comp = RANGOS_PEDIDOS.find(([v]) => v === pedidosVista.rango)?.[2] ?? 'antes';
+  const capas = [['terminado', 'hecho'], ['en_curso', 'curso'], ['cancelado', 'cancelo'], ['sin_conductor', 'nadie'], ['otros', 'otro']];
+  const presentes = capas.filter(([k]) => cubs.some((c) => c[k] > 0));
+  const exito = cubs.map((c) => { const t = tasaExito(c.terminado, c.total, c.en_curso); return c.total >= 1 ? t : null; });
+  const venc = cubs.map((c) => (c.ofertas >= 1 ? (100 * c.vencidas) / c.ofertas : null));
+  return `<section class="pd-seccion"><h2>${porHora ? 'Hora por hora' : 'Día por día'}</h2>
+    <p class="sub">Pasa el dedo o el mouse por una columna para ver el detalle.</p>
+    <div class="pd-dos">
+      <div class="pd-tarjeta"><h3>Pedidos y cómo terminaron</h3>
+        <div class="graf-leyenda" style="margin-top:8px">${presentes.map(([, g]) => `<span>${muestra(g)}${nombreGrupo[g]}</span>`).join('')}</div>
+        ${graficoColumnas({ cubs, capas: presentes, etiqueta, tipDe: (c) => tipCubeta(c, porHora) })}</div>
+      <div class="pd-tarjeta"><h3>¿Va mejorando?</h3>
+        <div class="graf-leyenda" style="margin-top:8px">
+          <span><i class="trazo" style="border-color:var(--g-hecho)"></i>Se hicieron (%)</span>
+          <span><i class="trazo" style="border-color:var(--g-cancelo)"></i>Ofertas sin respuesta (%)</span>
+          ${ant.total ? `<span><i class="trazo raya" style="border-color:var(--tinta-3)"></i>Éxito ${comp}</span>` : ''}</div>
+        ${graficoLineas({ cubs, etiqueta, tipDe: (c) => tipCubeta(c, porHora),
+          series: [{ valores: exito, color: 'hecho' }, { valores: venc, color: 'cancelo' }],
+          referencia: ant.total ? { valor: (100 * ant.terminado) / ant.total, texto: `${comp}: ${pct(ant.terminado, ant.total)}%` } : null })}
+        <p class="sub" style="margin:10px 0 0">Cuando la línea roja sube, la verde baja: si los conductores no contestan, los pedidos se caen.</p></div>
+    </div></section>`;
+}
+
+function pedidosHoras(d) {
+  const hh = d.hora_del_dia ?? [];
+  if (!hh.length) return '';
+  const desde = Math.min(6, ...hh.map((x) => x.h));
+  const hasta = Math.max(21, ...hh.map((x) => x.h));
+  const porH = Object.fromEntries(hh.map((x) => [x.h, x]));
+  const cubs = [];
+  for (let h = desde; h <= hasta; h++) {
+    const x = porH[h] ?? { h, total: 0, terminado: 0, caidos: 0 };
+    cubs.push({ ...x, h });
+  }
+  const totT = hh.reduce((a, x) => a + x.terminado, 0), totC = hh.reduce((a, x) => a + x.caidos, 0);
+  const media = totT + totC ? totT / (totT + totC) : 0;
+  return `<section class="pd-seccion"><div class="pd-tarjeta">
+    <h3>Horas críticas</h3>
+    <p class="sub">Todos los días del periodo sumados por hora. Encima de cada columna, el % que se hizo; en rojo, las horas por debajo del promedio (${Math.round(100 * media)}%).</p>
+    <div class="graf-leyenda"><span>${muestra('hecho')}Se hicieron</span><span>${muestra('cancelo')}Se cayeron</span></div>
+    ${graficoColumnas({ cubs, capas: [['terminado', 'hecho'], ['caidos', 'cancelo']], etiqueta: (c) => horaTxt(c.h),
+      tipDe: (c) => `<div class="t">${horaTxt(c.h)} a ${horaTxt((c.h + 1) % 24)}</div>
+        <div class="l"><span>${muestra('hecho')}Se hicieron</span><b>${c.terminado}</b></div>
+        <div class="l"><span>${muestra('cancelo')}Se cayeron</span><b>${c.caidos}</b></div>
+        ${c.total ? `<div class="pie">${pct(c.terminado, c.terminado + c.caidos)}% se hizo · ${plural(c.total, 'pedido', 'pedidos')}</div>` : ''}`,
+      rotulo: (c) => (c.terminado + c.caidos >= 4 ? { texto: `${pct(c.terminado, c.terminado + c.caidos)}%`, mal: c.terminado / (c.terminado + c.caidos) < media - 0.05 } : null) })}
+  </div></section>`;
+}
+
+function detallePedido(p) {
+  const grupo = RESULTADO[p.resultado]?.[0] ?? 'otro';
+  const partes = [];
+  if (p.movil) partes.push(`<b>${movilTxt(p.movil)}</b>`);
+  if (p.espera_s != null) partes.push(`conductor en ${duracionTxt(p.espera_s)}`);
+  if (p.monto) partes.push(pesos(p.monto));
+  if (grupo !== 'hecho' && grupo !== 'curso') {
+    if (!p.ofertas) partes.push('No se le ofreció a nadie: no había conductores cerca');
+    else {
+      const que = [p.vencidas ? `${p.vencidas} ${p.vencidas === 1 ? 'se venció' : 'se vencieron'}` : '', p.rechazadas ? plural(p.rechazadas, 'rechazada', 'rechazadas') : ''].filter(Boolean).join(', ');
+      partes.push(`${plural(p.ofertas, 'oferta', 'ofertas')}${que ? `: ${que}` : ''}`);
+    }
+  }
+  if (p.motivo) partes.push(`«${esc(MOTIVO_PEDIDO[p.motivo] ?? p.motivo)}»`);
+  return partes.join(' · ');
+}
+
+function pedidosLista(d) {
+  const lista = d.pedidos ?? [];
+  const cuenta = { todos: lista.length };
+  lista.forEach((p) => { const g = RESULTADO[p.resultado]?.[0] ?? 'otro'; cuenta[g] = (cuenta[g] ?? 0) + 1; });
+  if (pedidosVista.filtro !== 'todos' && !cuenta[pedidosVista.filtro]) pedidosVista.filtro = 'todos';
+  const f = pedidosVista.filtro;
+  const visibles = lista.filter((p) => f === 'todos' || (RESULTADO[p.resultado]?.[0] ?? 'otro') === f);
+  const varios = pedidosVista.rango === '7d' || pedidosVista.rango === '30d';
+  const filas = visibles.slice(0, pedidosVista.mostrar).map((p) => {
+    const [g, texto] = RESULTADO[p.resultado] ?? ['otro', p.resultado];
+    const tono = GRUPOS.find(([k]) => k === g)?.[2] ?? 'neutro';
+    return `<tr>
+      <td class="sub" style="white-space:nowrap">${varios ? esc(nombreDia(fechaCo(p.at))) + '<br>' : ''}${esc(hora(p.at))}</td>
+      <td><span class="nombre">${esc(p.pasajero ?? 'Sin nombre')}</span>${p.es_conductor ? '<span class="chip-conductor">Conductor</span>' : ''}
+        <div class="sub">${p.telefono ? `<a href="tel:${esc(p.telefono)}">${esc(telefonoLegible(p.telefono))}</a>` : ''}</div></td>
+      <td>${esc(p.destino ?? 'Un punto del mapa')}</td>
+      <td><span class="estado ${tono}">${esc(texto)}</span></td>
+      <td class="pd-detalle">${detallePedido(p)}</td></tr>`;
+  }).join('');
+  return `<section class="pd-seccion" id="pd-lista"><div class="pd-lista-cabeza">
+      <div><h2 style="font-size:18px;margin:0">Pedido por pedido</h2>
+        <p class="sub" style="margin:2px 0 0">${lista.length < d.total ? `Los ${numero(lista.length)} más recientes de ${numero(d.total)}.` : 'Del más reciente al más antiguo.'}</p></div>
+      <div class="segmentos" role="group" aria-label="Filtrar pedidos">
+        <button data-pfiltro="todos" aria-pressed="${f === 'todos'}">Todos <span class="n">${numero(cuenta.todos)}</span></button>
+        ${GRUPOS.filter(([k]) => cuenta[k]).map(([k, t]) => `<button data-pfiltro="${k}" aria-pressed="${f === k}">${t} <span class="n">${numero(cuenta[k])}</span></button>`).join('')}
+      </div></div>
+    <div class="marco">${visibles.length ? `<div class="tabla-env"><table>
+      <thead><tr><th>Hora</th><th>Pasajero</th><th>Destino</th><th>Cómo terminó</th><th>Qué pasó</th></tr></thead>
+      <tbody>${filas}</tbody></table></div>
+      ${visibles.length > pedidosVista.mostrar ? `<div class="pie-tabla"><button class="btn" data-pmas>Ver ${Math.min(100, visibles.length - pedidosVista.mostrar)} más</button><span>Se ven ${numero(pedidosVista.mostrar)} de ${numero(visibles.length)}</span></div>` : ''}`
+      : vacio('motocarro', 'Todavía no hay pedidos', 'Cuando alguien pida un motocarro, aparece aquí.')}</div>
+  </section>`;
+}
+
+async function hojaPedidos() {
+  const d = await rpc('op_pedidos', { p_rango: pedidosVista.rango, p_limite: 600 });
+  ultimosPedidos = d;
+  tips = [];
+  const cubs = cubetasVisibles(d);
+  if (!d.total) {
+    return pedidosCabeza() + `<div class="marco">${vacio('motocarro', 'No hay pedidos en este periodo', 'Cuando alguien pida un motocarro, aparece aquí con su resultado.')}</div>`;
+  }
+  return pedidosCabeza()
+    + pedidosKpis(d, cubs)
+    + pedidosAlertas(d)
+    + pedidosComposicion(d)
+    + pedidosCausas(d)
+    + pedidosTendencia(d, cubs)
+    + (d.por_hora ? '' : pedidosHoras(d))
+    + pedidosLista(d);
+}
+
+function conectarTips() {
+  const hoja = document.getElementById('hoja');
+  if (!hoja) return;
+  let caja = document.getElementById('tip');
+  if (!caja) { caja = document.createElement('div'); caja.id = 'tip'; caja.setAttribute('role', 'tooltip'); document.body.appendChild(caja); }
+  const ocultar = () => { caja.style.display = 'none'; };
+  const mostrar = (el, x, y) => {
+    const html = tips[el.dataset.tip];
+    if (!html) return ocultar();
+    caja.innerHTML = html;
+    caja.style.display = 'block';
+    const r = caja.getBoundingClientRect();
+    let L = x + 14, T = y + 14;
+    if (L + r.width > innerWidth - 8) L = x - r.width - 14;
+    if (T + r.height > innerHeight - 8) T = y - r.height - 14;
+    caja.style.left = Math.max(8, L) + 'px';
+    caja.style.top = Math.max(8, T) + 'px';
+  };
+  hoja.onmousemove = (e) => { const el = e.target.closest('[data-tip]'); if (el) mostrar(el, e.clientX, e.clientY); else ocultar(); };
+  hoja.onmouseleave = ocultar;
+  hoja.onclick = (e) => {   // en celular no hay "pasar el mouse": un toque muestra el detalle
+    const el = e.target.closest('[data-tip]');
+    if (el && !el.closest('button') && !el.dataset.pfiltro) { const r = el.getBoundingClientRect(); mostrar(el, r.left + r.width / 2, r.top + 10); }
+  };
+  window.addEventListener('scroll', ocultar, { passive: true });
+}
+
+function conectarPedidos() {
+  conectarTips();
+  document.querySelectorAll('[data-prango]').forEach((b) => b.onclick = () => {
+    pedidosVista.rango = b.dataset.prango; pedidosVista.filtro = 'todos'; pedidosVista.mostrar = 60;
+    pintarHoja();
+  });
+  const repintarLista = (ir) => {
+    const sec = document.getElementById('pd-lista');
+    if (!sec || !ultimosPedidos) return;
+    sec.outerHTML = pedidosLista(ultimosPedidos);
+    document.querySelectorAll('.pd-leyenda [data-pfiltro]').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.pfiltro === pedidosVista.filtro)));
+    conectarPedidosLista();
+    if (ir) document.getElementById('pd-lista')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+  const conectarPedidosLista = () => {
+    document.querySelectorAll('[data-pfiltro]').forEach((b) => b.onclick = () => {
+      pedidosVista.filtro = pedidosVista.filtro === b.dataset.pfiltro && b.dataset.ir ? 'todos' : b.dataset.pfiltro;
+      pedidosVista.mostrar = 60;
+      document.getElementById('tip')?.style.setProperty('display', 'none');
+      repintarLista(!!b.dataset.ir);
+    });
+    document.querySelectorAll('[data-pmas]').forEach((b) => b.onclick = () => { pedidosVista.mostrar += 100; repintarLista(false); });
+  };
+  conectarPedidosLista();
+}
+
 const minutosLegibles = (m) => m >= 60 ? `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')} min` : `${m} min`;
 
 /**
@@ -1186,7 +1808,7 @@ async function hojaMunicipios() {
 // ============================================================================
 // Pintado y eventos
 // ============================================================================
-const HOJAS = { conductores: hojaConductores, lista: hojaLista, viajes: hojaViajes, caja: hojaCaja, seguridad: hojaSeguridad, municipios: hojaMunicipios };
+const HOJAS = { conductores: hojaConductores, lista: hojaLista, viajes: hojaViajes, pedidos: hojaPedidos, caja: hojaCaja, seguridad: hojaSeguridad, municipios: hojaMunicipios };
 
 async function pintarHoja() {
   avisoPausa(false);
@@ -1207,6 +1829,8 @@ function irA(pestana) {
 }
 
 function conectarHoja() {
+  document.getElementById('tip')?.style.setProperty('display', 'none');
+  if (estado.pestana === 'pedidos') conectarPedidos();
   document.querySelectorAll('#hoja table').forEach((t) => {
     const cols = [...t.querySelectorAll('thead th')].map((th) => th.textContent.trim());
     t.querySelectorAll('tbody tr').forEach((tr) => [...tr.children].forEach((td, i) => { if (cols[i]) td.dataset.col = cols[i]; }));
@@ -1404,7 +2028,7 @@ setInterval(() => {
 // ============================================================================
 function tickRefresco() {
   if (document.hidden) return;
-  if (!(estado.pestana === 'viajes' || estado.pestana === 'seguridad' || (estado.pestana === 'caja' && caja.rango === 'hoy'))) return;
+  if (!(estado.pestana === 'viajes' || (estado.pestana === 'pedidos' && pedidosVista.rango === 'hoy') || estado.pestana === 'seguridad' || (estado.pestana === 'caja' && caja.rango === 'hoy'))) return;
   if (estaLeyendo()) { avisoPausa(true); return; }
   refrescarTodo({ conservar: true }).catch(() => {});
 }
@@ -1531,6 +2155,35 @@ function clienteDemo() {
       { nombre: 'Jorge Ríos', telefono: '+573000000207', numero_movil: 7, disponible: true, ubicacion_at: new Date(Date.now() - 9e5).toISOString(), min_disponible: 245, apagado_sin_senal: 2, ofertas: 11, aceptadas: 1, vencidas: 10, rechazadas: 0, viajes: 1 },
       { nombre: 'Luis Ramírez', telefono: '+573000000215', numero_movil: 15, disponible: false, ubicacion_at: new Date(Date.now() - 7.2e6).toISOString(), min_disponible: 48, apagado_sin_senal: 1, ofertas: 2, aceptadas: 0, vencidas: 1, rechazadas: 1, viajes: 0 },
     ],
+    op_pedidos: ({ p_rango }) => {
+      const porHora = p_rango === 'hoy' || p_rango === 'ayer';
+      const base = porHora
+        ? [[6,1,0,1,0],[7,6,0,3,3],[8,9,0,6,3],[9,3,0,2,1],[10,10,1,7,2],[11,7,2,4,1],[12,7,2,4,1],[13,4,3,1,0]]
+        : [[0,29,14,9,6],[1,45,19,19,7],[2,42,13,21,8],[3,23,9,9,5],[4,43,16,20,7],[5,62,20,33,9],[6,47,8,28,11]];
+      const serie = base.map(([k, tot, ter, can, sin]) => ({
+        t: porHora ? `${h}T${String(k).padStart(2, '0')}:00:00` : `${sumarDias(h, k - 6)}T00:00:00`,
+        terminado: ter, en_curso: 0, cancelado: can, sin_conductor: sin, otros: 0,
+        ofertas: Math.round(tot * 1.3), vencidas: Math.round(tot * 1.3 * (1 - ter / tot) * 0.85) }));
+      const T = serie.reduce((a, c) => a + c.terminado, 0), C = serie.reduce((a, c) => a + c.cancelado, 0), S = serie.reduce((a, c) => a + c.sin_conductor, 0);
+      const nombres = ['Ana Gómez', 'Luis Ramírez', 'Marta Ruiz', 'Pedro Cano', 'Rosa Marín', 'Julián Ossa'];
+      const res = ['terminado', 'cancelo_antes', 'cancelo_antes', 'sin_conductor', 'terminado', 'cancelo_con_conductor', 'se_quedo_buscando', 'cancelo_antes'];
+      const pedidos = Array.from({ length: 40 }, (_, i) => {
+        const r = res[i % res.length]; const ok = r === 'terminado';
+        return { id: 'p' + i, at: new Date(Date.now() - i * 11 * 6e4).toISOString(), resultado: r, motivo: r === 'cancelo_antes' && i % 3 ? 'se_demoro' : null,
+          destino: ['El Parque', 'Hospital', 'La Galería', 'La Bomba'][i % 4], pasajero: nombres[i % 6], telefono: '+57300000010' + (i % 6), es_conductor: i % 13 === 5,
+          movil: ok || r === 'cancelo_con_conductor' ? [4, 12, 19][i % 3] : null, monto: ok ? 2600 : null, espera_s: ok ? 20 + i * 7 : null,
+          ofertas: r === 'sin_conductor' ? 0 : 1 + (i % 4), vencidas: ok ? i % 2 : (r === 'sin_conductor' ? 0 : 1 + (i % 4)), rechazadas: 0 };
+      });
+      return { rango: p_rango, por_hora: porHora, total: T + C + S, serie, pedidos,
+        resultados: { terminado: T, cancelo_antes: C - 2, cancelo_con_conductor: 2, sin_conductor: S - 3, se_quedo_buscando: 3 },
+        causas: { no_respondieron: Math.round((C + S) * 0.6), nadie_cerca: Math.round((C + S) * 0.35), cancelo_con_conductor: 2 },
+        motivos: { se_demoro: Math.round(C * 0.5), ya_no: 3, probando: 1, otro_transporte: 2, sin_motivo: Math.round(C * 0.3) },
+        ofertas: serie.reduce((a, c) => a + c.ofertas, 0), ofertas_vencidas: serie.reduce((a, c) => a + c.vencidas, 0), ofertas_rechazadas: 6,
+        hora_del_dia: porHora ? base.map(([k, tot, ter]) => ({ h: k, total: tot, terminado: ter, caidos: tot - ter }))
+          : [[6,5,1],[7,19,4],[8,24,7],[9,22,10],[10,23,5],[11,24,9],[12,24,8],[13,17,10],[14,17,11],[15,21,6],[16,9,4],[17,11,3],[18,36,10],[19,15,5],[20,10,3],[21,9,3]].map(([k, tot, ter]) => ({ h: k, total: tot, terminado: ter, caidos: tot - ter })),
+        recaudo: T * 2600, espera_mediana_s: 54, pasajeros: Math.round((T + C + S) * 0.55), pasajeros_atendidos: Math.round(T * 0.9), de_conductores: 2,
+        anterior: porHora ? { total: 15, terminado: 11 } : { total: 278, terminado: 125 } };
+    },
     op_auditoria_despacho: () => [
       { at: new Date(Date.now() - 1.8e6).toISOString(), estado: 'convertida_en_viaje', destino: 'El Parque', pasajero: 'Ana Gómez', recogida: { lat: 5.5262, lng: -75.4597 },
         ofertas: [
