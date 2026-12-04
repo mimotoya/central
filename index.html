@@ -232,6 +232,11 @@ th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
 .estado.neutro { color: var(--tinta-2); background: var(--hoja-2); border: 1px solid var(--linea); }
 .estado.neutro::before { content: "○"; }
 .estado.sos { color: #fff; background: var(--grave); }
+#pausa-refresco { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 50;
+  display: flex; align-items: center; gap: 14px; padding: 8px 8px 8px 18px; border-radius: 999px;
+  background: var(--tinta); color: #fff; box-shadow: 0 10px 30px rgba(0,0,0,.25); font-size: 14px; max-width: calc(100vw - 24px); }
+#pausa-refresco .btn { white-space: nowrap; background: #fff; border-color: #fff; color: var(--tinta); }
+#pausa-refresco span { white-space: nowrap; }
 .estado.sos::before { content: "▲"; }
 .conectado { color: var(--bien); font-weight: 600; font-size: 12.5px; }
 .conectado::before { content: "● "; }
@@ -327,6 +332,8 @@ pre.sql { background: var(--hoja-2); border: 1px solid var(--linea); padding: 12
   tbody tr { display: block; padding: 10px 14px; border-bottom: 1px solid var(--linea-suave); }
   tbody td { display: block; border: 0; padding: 3px 0; }
   td.num { text-align: left; }
+  /* En celular las tablas se vuelven tarjetas: cada número lleva su nombre. */
+  tbody td.num[data-col]::before { content: attr(data-col) ": "; color: var(--tinta-3); }
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 </style>
@@ -879,7 +886,7 @@ function tablaAuditoria(lista) {
       const [tono, texto] = ESTADO_PEDIDO[p.estado] ?? ['neutro', p.estado];
       const ofertas = (p.ofertas ?? []).length
         ? (p.ofertas).map((o, k) => `<div style="margin-bottom:6px"><b>${k + 1}. ${movilTxt(o.movil)}</b>${o.distancia_m != null ? ` · ${metrosTxt(o.distancia_m)}` : ''} · ${esc(RESULTADO_OFERTA[o.resultado] ?? o.resultado)}${o.modo === 'radar' ? ' <span class="sub">(lo tomó de la lista abierta)</span>' : ''}
-            ${o.modo === 'directa' ? `<details><summary class="sub" style="cursor:pointer">Quién estaba cerca</summary>${fotoDespacho(o.candidatos)}</details>` : ''}</div>`).join('')
+            ${o.modo === 'directa' ? `<details data-k="${esc(`${p.pasajero ?? ''}|${p.destino ?? ''}|${k}|${o.movil ?? ''}`)}"><summary class="sub" style="cursor:pointer">Quién estaba cerca</summary>${fotoDespacho(o.candidatos)}</details>` : ''}</div>`).join('')
         : '<span class="sub">No se le ofreció a nadie: no había conductores disponibles cerca.</span>';
       return `<tr>
         <td class="sub" style="white-space:nowrap">${esc(hora(p.at))}</td>
@@ -1182,6 +1189,7 @@ async function hojaMunicipios() {
 const HOJAS = { conductores: hojaConductores, lista: hojaLista, viajes: hojaViajes, caja: hojaCaja, seguridad: hojaSeguridad, municipios: hojaMunicipios };
 
 async function pintarHoja() {
+  avisoPausa(false);
   const hoja = document.getElementById('hoja');
   if (!hoja.querySelector('.cabeza')) hoja.innerHTML = '<div class="cargando">Cargando…</div>';
   try {
@@ -1199,6 +1207,10 @@ function irA(pestana) {
 }
 
 function conectarHoja() {
+  document.querySelectorAll('#hoja table').forEach((t) => {
+    const cols = [...t.querySelectorAll('thead th')].map((th) => th.textContent.trim());
+    t.querySelectorAll('tbody tr').forEach((tr) => [...tr.children].forEach((td, i) => { if (cols[i]) td.dataset.col = cols[i]; }));
+  });
   document.querySelectorAll('[data-filtro]').forEach((b) => b.onclick = () => { filtroConductores = b.dataset.filtro; pintarHoja(); });
   const buscar = document.getElementById('buscar');
   if (buscar) buscar.oninput = () => {
@@ -1321,19 +1333,60 @@ function conectarHoja() {
   });
 }
 
-async function refrescarTodo() {
+// Refresco sin saltos (4-dic): si la persona está leyendo (abrió un detalle,
+// bajó en la página o seleccionó texto), el refresco automático espera y
+// aparece un aviso "Actualizar ahora". Cuando sí refresca, arma la hoja por
+// detrás y la cambia de una vez, conservando lo abierto y la posición.
+function estaLeyendo() {
+  const hoja = document.getElementById('hoja');
+  if (!hoja) return false;
+  if (hoja.querySelector('details[open]')) return true;
+  if ((window.scrollY || document.documentElement.scrollTop || 0) > 160) return true;
+  const sel = window.getSelection ? String(window.getSelection()) : '';
+  return sel.trim().length > 0;
+}
+function vistaActual() {
+  return {
+    y: window.scrollY || document.documentElement.scrollTop || 0,
+    abiertos: [...document.querySelectorAll('#hoja details[open][data-k]')].map((d) => d.dataset.k),
+  };
+}
+function restaurarVista(v) {
+  if (!v) return;
+  document.querySelectorAll('#hoja details[data-k]').forEach((d) => { if (v.abiertos.includes(d.dataset.k)) d.open = true; });
+  window.scrollTo(0, v.y);
+}
+function avisoPausa(mostrar) {
+  let a = document.getElementById('pausa-refresco');
+  if (!mostrar) { a?.remove(); return; }
+  if (a) return;
+  a = document.createElement('div');
+  a.id = 'pausa-refresco';
+  a.setAttribute('role', 'status');
+  a.innerHTML = '<span>⏸ En pausa mientras revisas</span><button class="btn fuerte" type="button">Actualizar ahora</button>';
+  a.querySelector('button').onclick = () => refrescarTodo({ conservar: true }).catch(() => {});
+  document.body.appendChild(a);
+}
+async function refrescarTodo(opciones = {}) {
+  const vista = opciones.conservar ? vistaActual() : null;
   [metricas, saldoSms] = await Promise.all([rpc('op_metricas').catch(() => ({})), cargarSaldoSms()]);
   cacheConductores = [];
   ultimaCarga = new Date().toISOString();
+  let html;
+  try { html = await HOJAS[estado.pestana](); }
+  catch (e) { html = `<div class="marco"><div class="error">${esc(textoError(e))}</div></div>`; }
   raiz.innerHTML = armazon();
   conectarArmazon();
-  await pintarHoja();
+  document.getElementById('hoja').innerHTML = html;
+  conectarHoja();
+  restaurarVista(vista);
+  avisoPausa(false);
 }
 
 function conectarArmazon() {
   document.getElementById('salir').onclick = async () => { if (DEMO) return; await sb.auth.signOut(); location.reload(); };
   const r = document.getElementById('refrescar');
-  r.onclick = async () => { r.classList.add('girando'); await refrescarTodo().catch(() => {}); };
+  r.onclick = async () => { r.classList.add('girando'); await refrescarTodo({ conservar: true }).catch(() => {}); };
   document.getElementById('tema').onclick = () => {
     aplicarTema(temaEfectivo() === 'oscuro' ? 'claro' : 'oscuro');
     raiz.innerHTML = armazon(); conectarArmazon(); pintarHoja();
@@ -1349,6 +1402,15 @@ setInterval(() => {
 // ============================================================================
 // Arranque
 // ============================================================================
+function tickRefresco() {
+  if (document.hidden) return;
+  if (!(estado.pestana === 'viajes' || estado.pestana === 'seguridad' || (estado.pestana === 'caja' && caja.rango === 'hoy'))) return;
+  if (estaLeyendo()) { avisoPausa(true); return; }
+  refrescarTodo({ conservar: true }).catch(() => {});
+}
+
+if (DEMO) window.__central = { estaLeyendo, tickRefresco };
+
 async function arrancarSesion() {
   raiz.innerHTML = '<div class="cargando" style="padding:40px">Entrando…</div>';
   const { data: { user } } = await sb.auth.getUser();
@@ -1368,11 +1430,7 @@ values ('${esc(user.id)}', '${esc(user.email ?? 'Operador')}');</pre>
   }
   estado.perfil = { id: user.id, nombre: user.user_metadata?.nombre ?? user.email };
   await refrescarTodo();
-  setInterval(() => {
-    if (!document.hidden && (estado.pestana === 'viajes' || estado.pestana === 'seguridad' || (estado.pestana === 'caja' && caja.rango === 'hoy'))) {
-      refrescarTodo().catch(() => {});
-    }
-  }, 30000);
+  setInterval(tickRefresco, 30000);
 }
 
 async function arrancar() {
