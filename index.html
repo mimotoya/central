@@ -1003,7 +1003,7 @@ function fotoDespacho(cands) {
 
 function tablaAuditoria(lista) {
   const cabeza = `<div class="cabeza" style="margin-top:28px"><div class="crece"><h1 style="font-size:22px">Cómo se repartió cada pedido hoy</h1>
-    <p>A quién se le ofreció cada pedido, en orden, y qué pasó. Toca "Quién estaba cerca" para ver, en ese momento, los conductores cercanos y por qué le llegó a quien le llegó. La regla: primero los que están a menos de 250 m (el que lleva menos viajes hoy), después los demás hasta 500 m; en las veredas hasta 3 km.</p></div></div>`;
+    <p>A quién se le ofreció cada pedido, en orden, y qué pasó. Toca "Quién estaba cerca" para ver, en ese momento, los conductores cercanos y por qué le llegó a quien le llegó. La regla: le llega al más cercano al punto de recogida, hasta 500 m (en las veredas, hasta 3 km). Si no contesta, pasa al siguiente más cercano.</p></div></div>`;
   if (!lista.length) return cabeza + `<div class="marco">${vacio('motocarro', 'Todavía no hay pedidos hoy', 'Cada pedido aparece aquí con sus ofertas.')}</div>`;
   return cabeza + `<div class="marco"><div class="tabla-env"><table>
     <thead><tr><th>Hora</th><th>Pedido</th><th>Ofertas, en orden</th></tr></thead>
