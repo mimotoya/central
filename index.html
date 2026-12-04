@@ -972,7 +972,7 @@ const ESTADO_PEDIDO = {
 };
 const RESULTADO_OFERTA = {
   aceptada: 'aceptó', vencida: 'se le venció', rechazada: 'rechazó',
-  anulada: 'anulada (el pasajero ya había cancelado)', pendiente: 'esperando respuesta',
+  anulada: 'se cerró (otro aceptó primero o el pasajero canceló)', pendiente: 'esperando respuesta',
 };
 const MOTIVO_FOTO = {
   elegido: 'Le llegó',
@@ -1003,7 +1003,7 @@ function fotoDespacho(cands) {
 
 function tablaAuditoria(lista) {
   const cabeza = `<div class="cabeza" style="margin-top:28px"><div class="crece"><h1 style="font-size:22px">Cómo se repartió cada pedido hoy</h1>
-    <p>A quién se le ofreció cada pedido, en orden, y qué pasó. Toca "Quién estaba cerca" para ver, en ese momento, los conductores cercanos y por qué le llegó a quien le llegó. La regla: le llega al más cercano al punto de recogida, hasta 500 m (en las veredas, hasta 3 km). Si no contesta, pasa al siguiente más cercano.</p></div></div>`;
+    <p>A quién se le ofreció cada pedido, en orden, y qué pasó. Toca "Quién estaba cerca" para ver, en ese momento, los conductores cercanos y por qué le llegó a quien le llegó. La regla: primero le suena solo al más cercano, con 20 segundos de ventaja. Después les suena a todos los que estén a menos de 250 m y, a los 40 segundos, a todos hasta 500 m (en las veredas, 1 km y 3 km). El primero que acepta se lo lleva.</p></div></div>`;
   if (!lista.length) return cabeza + `<div class="marco">${vacio('motocarro', 'Todavía no hay pedidos hoy', 'Cada pedido aparece aquí con sus ofertas.')}</div>`;
   return cabeza + `<div class="marco"><div class="tabla-env"><table>
     <thead><tr><th>Hora</th><th>Pedido</th><th>Ofertas, en orden</th></tr></thead>
