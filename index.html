@@ -232,6 +232,8 @@ th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
 .estado.neutro { color: var(--tinta-2); background: var(--hoja-2); border: 1px solid var(--linea); }
 .estado.neutro::before { content: "○"; }
 .estado.sos { color: #fff; background: var(--grave); }
+.ac-riel { height: 6px; background: var(--grave-fondo); border-radius: 3px; margin: 5px 0 0 auto; width: 84px; overflow: hidden; }
+.ac-riel i { display: block; height: 100%; background: var(--g-hecho); border-radius: 3px 0 0 3px; }
 #pausa-refresco { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 50;
   display: flex; align-items: center; gap: 14px; padding: 8px 8px 8px 18px; border-radius: 999px;
   background: var(--tinta); color: #fff; box-shadow: 0 10px 30px rgba(0,0,0,.25); font-size: 14px; max-width: calc(100vw - 24px); }
@@ -457,6 +459,7 @@ pre.sql { background: var(--hoja-2); border: 1px solid var(--linea); padding: 12
   td.num { text-align: left; }
   /* En celular las tablas se vuelven tarjetas: cada número lleva su nombre. */
   tbody td.num[data-col]::before { content: attr(data-col) ": "; color: var(--tinta-3); }
+  .ac-riel { margin-left: 0; }
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 </style>
@@ -559,6 +562,7 @@ function textoError(e) {
   if (ml.includes('should be different')) return 'La contraseña nueva tiene que ser distinta a la anterior.';
   if (ml.includes('password should be at least')) return 'La contraseña debe tener al menos 8 caracteres.';
   if (m.includes('Failed to fetch')) return 'No hay conexión. Revisa el internet de este computador.';
+  if (m.includes('op_actividad_conductores')) return 'Falta aplicar la migración 0081 en la base de datos (npx supabase db push --remote).';
   if (m.includes('op_pedidos')) return 'Falta aplicar la migración 0075 en la base de datos (npx supabase db push).';
   if (m.includes('op_acumulado') && m.toLowerCase().includes('function')) return 'Falta aplicar la migración 0062 en la base de datos (npx supabase db push).';
   return m;
@@ -657,6 +661,7 @@ const PESTANAS = [
   { id: 'lista',       titulo: 'Lista oficial' },
   { id: 'viajes',      titulo: 'En la calle' },
   { id: 'pedidos',     titulo: 'Pedidos' },
+  { id: 'actividad',   titulo: 'Actividad' },
   { id: 'caja',        titulo: 'Caja' },
   { id: 'seguridad',   titulo: 'Seguridad' },
   { id: 'municipios',  titulo: 'Pueblos y tarifas' },
@@ -1529,6 +1534,176 @@ function conectarPedidos() {
   conectarPedidosLista();
 }
 
+// ============================================================================
+// Actividad de conductores (0081, 9-dic): quién se conecta y cuánto, a quién lo
+// desconecta el celular, y quién acepta los servicios que le llegan.
+// Don Miguel, 7-dic: "la estadística de los conductores que NO se están
+// conectando". Cruza la lista oficial con lo que pasó en la app.
+// ============================================================================
+const actividadVista = { dias: 7, filtro: 'todos' };
+let ultimaActividad = null;
+const RANGOS_ACTIVIDAD = [[1, 'Hoy'], [7, 'Últimos 7 días'], [30, 'Últimos 30 días']];
+const CONEXION = {
+  sin_registro: ['grave',  'No se ha registrado', 0],
+  no_conecto:   ['grave',  'No se conectó',       1],
+  muy_poco:     ['aviso',  'Muy poco',            2],
+  poco:         ['aviso',  'Poco',                3],
+  regular:      ['neutro', 'Regular',             4],
+  constante:    ['bien',   'Constante',           5],
+};
+const horasTxt = (h) => `${(Number(h) || 0).toLocaleString('es-CO', { maximumFractionDigits: 1 })} h`;
+
+// Horas por día en promedio: 8 h a la semana es "muy poco", 16 h es "poco".
+function clasificarConductor(c, dias) {
+  const porDia = (Number(c.horas) || 0) / Math.max(1, dias);
+  const conexion = !c.registrado ? 'sin_registro'
+    : !c.conexiones ? 'no_conecto'
+    : porDia < 8 / 7 ? 'muy_poco'
+    : porDia < 16 / 7 ? 'poco'
+    : porDia < 5 ? 'regular' : 'constante';
+  const tasa = c.respondidas ? c.aceptadas / c.respondidas : null;
+  const minimo = Math.max(5, Math.min(dias, 10));
+  return {
+    ...c, conexion, tasa,
+    noAcepta: c.respondidas >= minimo && tasa < 0.15,
+    responde: c.respondidas >= minimo && tasa >= 0.3,
+    // Se conecta varias veces y el sistema lo saca casi siempre, a los pocos minutos.
+    loApagan: c.conexiones >= 5 && c.apagados / c.conexiones >= 0.7 && c.horas / c.conexiones < 0.5,
+  };
+}
+
+const FILTROS_ACTIVIDAD = [
+  ['todos',       'Todos',            () => true],
+  ['no_conectan', 'No se conectan',   (c) => c.conexion === 'sin_registro' || c.conexion === 'no_conecto'],
+  ['poco',        'Se conectan poco', (c) => c.conexion === 'muy_poco' || c.conexion === 'poco'],
+  ['no_aceptan',  'No aceptan',       (c) => c.noAcepta],
+  ['responden',   'Responden bien',   (c) => c.responde],
+];
+
+function actividadCabeza() {
+  return `<div class="cabeza"><div class="crece"><h1>Actividad de conductores</h1>
+      <p>La lista oficial cruzada con la app: quién se conecta y cuánto, a quién lo desconecta el celular y quién acepta los servicios que le llegan.</p></div>
+    <div class="segmentos" role="group" aria-label="Periodo">
+      ${RANGOS_ACTIVIDAD.map(([v, t]) => `<button data-adias="${v}" aria-pressed="${actividadVista.dias === v}">${t}</button>`).join('')}
+    </div></div>`;
+}
+
+function actividadKpis(d, lista) {
+  const enLista = lista.length;
+  const noConectan = lista.filter(FILTROS_ACTIVIDAD[1][2]).length;
+  const poco = lista.filter(FILTROS_ACTIVIDAD[2][2]).length;
+  const resp = lista.reduce((a, c) => a + c.respondidas, 0);
+  const acep = lista.reduce((a, c) => a + c.aceptadas, 0);
+  const mejores = [...lista].sort((a, b) => b.aceptadas - a.aceptadas).slice(0, 4).filter((c) => c.aceptadas > 0);
+  const deMejores = mejores.reduce((a, c) => a + c.aceptadas, 0);
+  const noAceptan = lista.filter((c) => c.noAcepta).length;
+  return `<div class="pd-kpis">
+    <div class="pd-kpi principal"><div class="que">En la lista</div>
+      <div class="cuanto">${numero(enLista)}</div>
+      <div class="detalle">${numero(enLista - noConectan)} se conectaron en el periodo</div></div>
+    <div class="pd-kpi"><div class="que"><span class="punto" style="background:var(--g-cancelo)"></span>No se conectaron</div>
+      <div class="cuanto">${numero(noConectan)}</div>
+      <div class="detalle">${numero(lista.filter((c) => c.conexion === 'sin_registro').length)} sin registrarse</div></div>
+    <div class="pd-kpi"><div class="que"><span class="punto" style="background:var(--g-nadie)"></span>Se conectan poco</div>
+      <div class="cuanto">${numero(poco)}</div>
+      <div class="detalle">menos de ${horasTxt((16 / 7) * d.dias)} en el periodo</div></div>
+    <div class="pd-kpi" ${tip('<div class="t">Aceptación</div>De las ofertas que les sonaron y terminaron aceptadas, vencidas o rechazadas, cuántas aceptaron. No cuentan las que se cerraron porque otro conductor aceptó primero.')}>
+      <div class="que"><span class="punto" style="background:var(--g-hecho)"></span>Aceptación</div>
+      <div class="cuanto">${resp ? pct(acep, resp) + '%' : '—'}<small>${numero(acep)}</small></div>
+      <div class="detalle">${numero(acep)} de ${numero(resp)} ofertas</div></div>
+    <div class="pd-kpi"><div class="que"><span class="punto" style="background:var(--g-cancelo)"></span>Conectados que no aceptan</div>
+      <div class="cuanto">${numero(noAceptan)}</div>
+      <div class="detalle">${mejores.length && acep ? `${mejores.map((c) => movilTxt(c.movil)).join(', ')} hicieron ${numero(deMejores)} de ${numero(acep)}` : 'Sin aceptaciones todavía'}</div></div>
+  </div>`;
+}
+
+function actividadTendencia(d) {
+  const serie = (d.serie ?? []).map((s) => ({ ...s, no: Math.max(0, s.respondidas - s.aceptadas) }));
+  if (serie.length < 2 || !serie.some((s) => s.respondidas > 0)) return '';
+  return `<section class="pd-seccion"><div class="pd-tarjeta">
+    <h3>¿Está mejorando la aceptación?</h3>
+    <p class="sub">Ofertas que les sonaron a los conductores cada día. Encima de cada columna, el % que aceptaron.</p>
+    <div class="graf-leyenda"><span>${muestra('hecho')}Aceptaron</span><span>${muestra('cancelo')}Dejaron vencer o rechazaron</span></div>
+    ${graficoColumnas({ cubs: serie, capas: [['aceptadas', 'hecho'], ['no', 'cancelo']], bajo: true,
+      etiqueta: (c) => diaCorto(c.t),
+      tipDe: (c) => `<div class="t">${esc(nombreDia(c.t))}</div>
+        <div class="l"><span>${muestra('hecho')}Aceptaron</span><b>${c.aceptadas}</b></div>
+        <div class="l"><span>${muestra('cancelo')}No aceptaron</span><b>${c.no}</b></div>
+        <div class="pie">${c.respondidas ? `Aceptación: <b>${pct(c.aceptadas, c.respondidas)}%</b><br>` : ''}Conductores que se conectaron: <b>${c.conectados}</b></div>`,
+      rotulo: (c) => (c.respondidas >= 4 ? { texto: `${pct(c.aceptadas, c.respondidas)}%`, mal: false } : null) })}
+  </div></section>`;
+}
+
+function filaActividad(c) {
+  const [tono, texto] = CONEXION[c.conexion];
+  const ultima = c.ultima_conexion ?? c.ultima_ubicacion;
+  const notas = [
+    c.noAcepta ? '<span class="estado grave">Conectado, pero no acepta</span>' : '',
+    c.responde ? '<span class="estado bien">Responde bien</span>' : '',
+    c.loApagan ? '<span class="estado aviso">El celular lo desconecta</span>' : '',
+    c.sin_avisos ? '<span class="estado aviso">Sin notificaciones</span>' : '',
+  ].filter(Boolean).join(' ');
+  const barra = c.respondidas
+    ? `<div class="ac-riel" ${tip(`<div class="t">${esc(movilTxt(c.movil))} · ofertas</div><div class="l"><span>Aceptó</span><b>${c.aceptadas}</b></div><div class="l"><span>Dejó vencer</span><b>${c.vencidas}</b></div><div class="l"><span>Rechazó</span><b>${c.rechazadas}</b></div>`)}><i style="width:${pct(c.aceptadas, c.respondidas)}%"></i></div>`
+    : '';
+  return `<tr>
+    <td><span class="nombre">${esc(c.reemplazo ? 'Reemplazo' : movilTxt(c.movil))} · ${esc(c.nombre)}</span>
+      <div class="sub">${c.telefono ? `<a href="tel:${esc(c.telefono)}">${esc(telefonoLegible(c.telefono))}</a>` : ''}</div></td>
+    <td><span class="estado ${tono}">${texto}</span>
+      ${c.conexiones ? `<div class="sub">${plural(c.dias, 'día', 'días')} · ${horasTxt(c.horas)}</div>` : ''}</td>
+    <td class="sub" style="white-space:nowrap">${ultima ? `${esc(nombreDia(fechaCo(ultima)))}<br>${esc(hora(ultima))}` : '—'}</td>
+    <td class="num">${c.conexiones ? `${numero(c.apagados)} de ${numero(c.conexiones)}` : '—'}</td>
+    <td class="num">${c.respondidas ? `<b>${numero(c.aceptadas)}</b> de ${numero(c.respondidas)}${barra}` : '—'}</td>
+    <td class="num">${numero(c.viajes)}</td>
+    <td>${notas}</td></tr>`;
+}
+
+function actividadLista(d, lista) {
+  const f = FILTROS_ACTIVIDAD.find(([k]) => k === actividadVista.filtro) ?? FILTROS_ACTIVIDAD[0];
+  const visibles = lista.filter(f[2])
+    .sort((a, b) => CONEXION[a.conexion][2] - CONEXION[b.conexion][2] || a.horas - b.horas || (a.movil ?? 99) - (b.movil ?? 99));
+  return `<section class="pd-seccion" id="ac-lista"><div class="pd-lista-cabeza">
+      <div><h2 style="font-size:18px;margin:0">Conductor por conductor</h2>
+        <p class="sub" style="margin:2px 0 0">Primero los que menos se conectan. Las horas son aproximadas: desde que se pone Disponible hasta que se apaga o el sistema lo apaga.</p></div>
+      <div class="segmentos" role="group" aria-label="Filtrar conductores">
+        ${FILTROS_ACTIVIDAD.map(([k, t, fn]) => `<button data-afiltro="${k}" aria-pressed="${f[0] === k}">${t} <span class="n">${numero(lista.filter(fn).length)}</span></button>`).join('')}
+      </div></div>
+    <div class="marco">${visibles.length ? `<div class="tabla-env"><table>
+      <thead><tr><th>Conductor</th><th>Conexión</th><th>Última vez</th><th class="num">Lo apagó el sistema</th><th class="num">Aceptó</th><th class="num">Viajes</th><th>Para revisar</th></tr></thead>
+      <tbody>${visibles.map(filaActividad).join('')}</tbody></table></div>
+      <div class="pie-tabla"><span>«Lo apagó el sistema»: veces que quedó en No disponible por falta de ubicación, de las veces que se conectó.</span></div>`
+      : vacio('motocarro', 'Nadie en este grupo', 'Cambia el filtro para ver a los demás.')}</div>
+  </section>`;
+}
+
+async function hojaActividad() {
+  const d = await rpc('op_actividad_conductores', { p_dias: actividadVista.dias });
+  tips = [];
+  const lista = (d.conductores ?? []).map((c) => clasificarConductor(c, d.dias));
+  ultimaActividad = { d, lista };
+  if (!lista.length) {
+    return actividadCabeza() + `<div class="marco">${vacio('motocarro', 'No hay lista de conductores', 'Carga la lista oficial en la pestaña «Lista oficial».')}</div>`;
+  }
+  return actividadCabeza() + actividadKpis(d, lista) + actividadTendencia(d) + actividadLista(d, lista);
+}
+
+function conectarActividad() {
+  conectarTips();
+  document.querySelectorAll('[data-adias]').forEach((b) => b.onclick = () => {
+    actividadVista.dias = Number(b.dataset.adias); actividadVista.filtro = 'todos';
+    pintarHoja();
+  });
+  const conectarFiltros = () => document.querySelectorAll('[data-afiltro]').forEach((b) => b.onclick = () => {
+    actividadVista.filtro = b.dataset.afiltro;
+    const sec = document.getElementById('ac-lista');
+    if (!sec || !ultimaActividad) return;
+    sec.outerHTML = actividadLista(ultimaActividad.d, ultimaActividad.lista);
+    etiquetarTablas();
+    conectarFiltros();
+  });
+  conectarFiltros();
+}
+
 const minutosLegibles = (m) => m >= 60 ? `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')} min` : `${m} min`;
 
 /**
@@ -1808,7 +1983,7 @@ async function hojaMunicipios() {
 // ============================================================================
 // Pintado y eventos
 // ============================================================================
-const HOJAS = { conductores: hojaConductores, lista: hojaLista, viajes: hojaViajes, pedidos: hojaPedidos, caja: hojaCaja, seguridad: hojaSeguridad, municipios: hojaMunicipios };
+const HOJAS = { conductores: hojaConductores, lista: hojaLista, viajes: hojaViajes, pedidos: hojaPedidos, actividad: hojaActividad, caja: hojaCaja, seguridad: hojaSeguridad, municipios: hojaMunicipios };
 
 async function pintarHoja() {
   avisoPausa(false);
@@ -1828,13 +2003,19 @@ function irA(pestana) {
   pintarHoja();
 }
 
-function conectarHoja() {
-  document.getElementById('tip')?.style.setProperty('display', 'none');
-  if (estado.pestana === 'pedidos') conectarPedidos();
+// En celular las tablas se vuelven tarjetas: cada celda lleva el nombre de su columna.
+function etiquetarTablas() {
   document.querySelectorAll('#hoja table').forEach((t) => {
     const cols = [...t.querySelectorAll('thead th')].map((th) => th.textContent.trim());
     t.querySelectorAll('tbody tr').forEach((tr) => [...tr.children].forEach((td, i) => { if (cols[i]) td.dataset.col = cols[i]; }));
   });
+}
+
+function conectarHoja() {
+  document.getElementById('tip')?.style.setProperty('display', 'none');
+  if (estado.pestana === 'pedidos') conectarPedidos();
+  if (estado.pestana === 'actividad') conectarActividad();
+  etiquetarTablas();
   document.querySelectorAll('[data-filtro]').forEach((b) => b.onclick = () => { filtroConductores = b.dataset.filtro; pintarHoja(); });
   const buscar = document.getElementById('buscar');
   if (buscar) buscar.oninput = () => {
@@ -2155,6 +2336,23 @@ function clienteDemo() {
       { nombre: 'Jorge Ríos', telefono: '+573000000207', numero_movil: 7, disponible: true, ubicacion_at: new Date(Date.now() - 9e5).toISOString(), min_disponible: 245, apagado_sin_senal: 2, ofertas: 11, aceptadas: 1, vencidas: 10, rechazadas: 0, viajes: 1 },
       { nombre: 'Luis Ramírez', telefono: '+573000000215', numero_movil: 15, disponible: false, ubicacion_at: new Date(Date.now() - 7.2e6).toISOString(), min_disponible: 48, apagado_sin_senal: 1, ofertas: 2, aceptadas: 0, vencidas: 1, rechazadas: 1, viajes: 0 },
     ],
+    op_actividad_conductores: ({ p_dias }) => {
+      const dias = p_dias || 7;
+      const nombres = ['Ana Gómez', 'Luis Ramírez', 'Marta Ruiz', 'Pedro Cano', 'Rosa Marín', 'Julián Ossa', 'Óscar Henao', 'Elkin Ríos', 'Fabián Loaiza', 'Darío Mejía', 'Nelson Arias', 'Wilson Tabares'];
+      const base = [[0,0,0,0,0,0,0],[0,0,0,0,0,0,0],[5,3.4,13,11,1,0,0],[4,2,5,5,3,1,0],[6,10.4,37,31,17,0,0],[6,15.3,56,35,5,2,2],[6,26,45,26,20,15,10],[6,25.2,38,33,14,4,4],[7,38.6,48,40,37,0,0],[6,45.6,11,8,50,3,2],[6,47.4,46,39,64,22,20],[7,59.7,89,43,67,18,18]];
+      const k = dias / 7;
+      const conductores = base.map(([d, hrs, cx, ap, re, ac, vi], i) => ({
+        movil: i + 1, reemplazo: false, nombre: nombres[i], telefono: '+5730000001' + String(i).padStart(2, '0'),
+        registrado: i !== 0, disponible: i > 8, dias: Math.min(dias, Math.round(d * k) || (d ? 1 : 0)), horas: Math.round(hrs * k * 10) / 10,
+        conexiones: Math.round(cx * k), apagados: Math.round(ap * k),
+        ultima_conexion: cx ? new Date(Date.now() - (12 - i) * 5 * 3600e3).toISOString() : null,
+        ultima_ubicacion: i === 1 ? new Date(Date.now() - 16 * 86400e3).toISOString() : null,
+        respondidas: Math.round(re * k), aceptadas: Math.round(ac * k), vencidas: Math.round((re - ac) * k), rechazadas: 0,
+        viajes: Math.round(vi * k), sin_avisos: i === 2 }));
+      const serie = [[98,21,16],[87,21,18],[113,26,19],[70,15,20],[33,8,18],[57,10,19],[31,9,16]].slice(-Math.min(dias, 7))
+        .map(([r, a, c], i, arr) => ({ t: sumarDias(h, i - arr.length + 1), respondidas: r, aceptadas: a, conectados: c }));
+      return { dias, conductores, serie };
+    },
     op_pedidos: ({ p_rango }) => {
       const porHora = p_rango === 'hoy' || p_rango === 'ayer';
       const base = porHora
