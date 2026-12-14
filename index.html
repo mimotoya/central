@@ -562,9 +562,9 @@ function textoError(e) {
   if (ml.includes('should be different')) return 'La contraseña nueva tiene que ser distinta a la anterior.';
   if (ml.includes('password should be at least')) return 'La contraseña debe tener al menos 8 caracteres.';
   if (m.includes('Failed to fetch')) return 'No hay conexión. Revisa el internet de este computador.';
-  if (m.includes('op_actividad_conductores')) return 'Falta aplicar la migración 0081 en la base de datos (npx supabase db push --remote).';
-  if (m.includes('op_pedidos')) return 'Falta aplicar la migración 0075 en la base de datos (npx supabase db push).';
-  if (m.includes('op_acumulado') && m.toLowerCase().includes('function')) return 'Falta aplicar la migración 0062 en la base de datos (npx supabase db push).';
+  if (m.includes('op_actividad_conductores')) return 'Falta aplicar la migración 0082 en la base de datos (npx supabase db push --remote).';
+  if (m.includes('op_pedidos')) return 'Falta aplicar la migración 0075 en la base de datos (npx supabase db push --remote).';
+  if (m.includes('op_acumulado') && m.toLowerCase().includes('function')) return 'Falta aplicar la migración 0062 en la base de datos (npx supabase db push --remote).';
   return m;
 }
 
@@ -976,19 +976,19 @@ const ESTADO_PEDIDO = {
   emparejada: ['bien', 'Conductor en camino'],
 };
 const RESULTADO_OFERTA = {
-  aceptada: 'aceptó', vencida: 'se le venció', rechazada: 'rechazó',
-  anulada: 'se cerró (otro aceptó primero o el pasajero canceló)', pendiente: 'esperando respuesta',
+  aceptada: 'aceptó', vencida: 'venció', rechazada: 'rechazó',
+  anulada: 'se cerró (otro aceptó primero o el pasajero canceló)', pendiente: 'pendiente',
 };
 const MOTIVO_FOTO = {
   elegido: 'Le llegó',
   en_fila: 'Podía recibirlo, venía después en la fila',
   no_disponible: 'No disponible',
   en_viaje: 'En un viaje',
-  sin_ubicacion: 'Sin ubicación reciente (app cerrada o sin señal)',
+  sin_ubicacion: 'Sin ubicación reciente',
   fuera_del_limite: 'Más lejos del límite',
   otra_oferta: 'Atendiendo otra oferta',
   ya_rechazo: 'Ya lo había rechazado',
-  esperando_otra_vuelta: 'Se le venció, espera su turno',
+  esperando_otra_vuelta: 'Ya le venció una, espera su turno',
   otro: 'No podía recibirlo',
 };
 const movilTxt = (m) => m ? `M${String(m).padStart(2, '0')}` : 'Sin móvil';
@@ -1008,7 +1008,7 @@ function fotoDespacho(cands) {
 
 function tablaAuditoria(lista) {
   const cabeza = `<div class="cabeza" style="margin-top:28px"><div class="crece"><h1 style="font-size:22px">Cómo se repartió cada pedido hoy</h1>
-    <p>A quién se le ofreció cada pedido, en orden, y qué pasó. Toca "Quién estaba cerca" para ver, en ese momento, los conductores cercanos y por qué le llegó a quien le llegó. La regla: primero le suena solo al más cercano, con 20 segundos de ventaja. Después les suena a todos los que estén a menos de 250 m y, a los 40 segundos, a todos hasta 500 m (en las veredas, 1 km y 3 km). El primero que acepta se lo lleva.</p></div></div>`;
+    <p>A quién se le envió cada pedido, en orden, y qué pasó. Regla: primero solo al más cercano, con 20 segundos de ventaja; luego a todos a menos de 250 m; a los 40 segundos, a todos hasta 500 m (veredas: 1 km y 3 km). El primero que acepta se lo lleva. «Quién estaba cerca» muestra los conductores cercanos en ese momento.</p></div></div>`;
   if (!lista.length) return cabeza + `<div class="marco">${vacio('motocarro', 'Todavía no hay pedidos hoy', 'Cada pedido aparece aquí con sus ofertas.')}</div>`;
   return cabeza + `<div class="marco"><div class="tabla-env"><table>
     <thead><tr><th>Hora</th><th>Pedido</th><th>Ofertas, en orden</th></tr></thead>
@@ -1017,7 +1017,7 @@ function tablaAuditoria(lista) {
       const ofertas = (p.ofertas ?? []).length
         ? (p.ofertas).map((o, k) => `<div style="margin-bottom:6px"><b>${k + 1}. ${movilTxt(o.movil)}</b>${o.distancia_m != null ? ` · ${metrosTxt(o.distancia_m)}` : ''} · ${esc(RESULTADO_OFERTA[o.resultado] ?? o.resultado)}${o.modo === 'radar' ? ' <span class="sub">(lo tomó de la lista abierta)</span>' : ''}
             ${o.modo === 'directa' ? `<details data-k="${esc(`${p.pasajero ?? ''}|${p.destino ?? ''}|${k}|${o.movil ?? ''}`)}"><summary class="sub" style="cursor:pointer">Quién estaba cerca</summary>${fotoDespacho(o.candidatos)}</details>` : ''}</div>`).join('')
-        : '<span class="sub">No se le ofreció a nadie: no había conductores disponibles cerca.</span>';
+        : '<span class="sub">No se envió a nadie: ningún conductor disponible con ubicación reciente cerca.</span>';
       return `<tr>
         <td class="sub" style="white-space:nowrap">${esc(hora(p.at))}</td>
         <td><span class="estado ${tono}">${esc(texto)}</span>
@@ -1073,8 +1073,8 @@ const GRUPOS = [
 ];
 const nombreGrupo = Object.fromEntries(GRUPOS.map(([g, t]) => [g, t]));
 const CAUSA = {
-  no_respondieron:       ['Se ofreció y nadie contestó', 'La oferta les llegó a conductores y se venció o la rechazaron.'],
-  nadie_cerca:           ['No había conductores cerca', 'No había ningún conductor disponible dentro del límite: faltan conectados a esa hora o en esa zona.'],
+  no_respondieron:       ['Se envió y nadie aceptó', 'La oferta se envió a conductores y venció o fue rechazada. El sistema no sabe si les sonó.'],
+  nadie_cerca:           ['Sin conductor disponible cerca', 'Ningún conductor disponible tenía ubicación reciente dentro del límite.'],
   cancelo_con_conductor: ['Canceló con el conductor en camino', 'Ya tenía conductor asignado y canceló.'],
   no_se_presento:        ['El pasajero no salió', 'El conductor llegó y el pasajero no apareció.'],
   cancelo_conductor:     ['Lo canceló el conductor', 'El conductor aceptó y después canceló.'],
@@ -1190,13 +1190,13 @@ function tipCubeta(c, porHora) {
     .map(([g, n]) => `<div class="l"><span>${muestra(g)}${nombreGrupo[g]}</span><b>${n}</b></div>`).join('');
   const titulo = porHora ? `${etiquetaCubeta(c.t, true)} a ${horaTxt((+c.t.slice(11, 13) + 1) % 24)}` : nombreDia(c.t.slice(0, 10));
   return `<div class="t">${esc(titulo)} · ${plural(c.total, 'pedido', 'pedidos')}</div>${lineas || '<div class="sub">Sin pedidos</div>'}
-    ${c.total ? `<div class="pie">${ex == null ? 'Todavía en curso' : `Se hicieron el <b>${Math.round(ex)}%</b>`}${c.ofertas ? `<br>Ofertas sin respuesta: <b>${c.vencidas} de ${c.ofertas}</b>` : ''}</div>` : ''}`;
+    ${c.total ? `<div class="pie">${ex == null ? 'Todavía en curso' : `Se hicieron el <b>${Math.round(ex)}%</b>`}${c.ofertas ? `<br>Ofertas vencidas: <b>${c.vencidas} de ${c.ofertas}</b>` : ''}</div>` : ''}`;
 }
 
 // --- Secciones -----------------------------------------------------------------
 function pedidosCabeza() {
   return `<div class="cabeza"><div class="crece"><h1>Pedidos</h1>
-      <p>Todo lo que pidieron los pasajeros, cómo terminó cada pedido y dónde se están cayendo. No cuenta las cuentas de prueba.</p></div>
+      <p>Cada pedido de los pasajeros y cómo terminó. No incluye los móviles de prueba (90 a 99).</p></div>
     <div class="segmentos" role="group" aria-label="Periodo">
       ${RANGOS_PEDIDOS.map(([v, t]) => `<button data-prango="${v}" aria-pressed="${pedidosVista.rango === v}">${t}</button>`).join('')}
     </div></div>`;
@@ -1239,10 +1239,10 @@ function pedidosKpis(d, cubs) {
       <div class="que"><span class="punto" style="background:var(--g-nadie)"></span>Personas sin viaje</div>
       <div class="cuanto">${numero(sinViaje)}<small>de ${numero(d.pasajeros ?? 0)}</small></div>
       <div class="detalle">${numero(d.pasajeros_atendidos ?? 0)} sí lograron su viaje</div></div>
-    <div class="pd-kpi" ${tip(`<div class="t">Ofertas sin respuesta</div>De todas las ofertas que les llegaron a los conductores, cuántas se vencieron sin que nadie las aceptara. Es la causa número uno de pedidos caídos.`)}>
-      <div class="que"><span class="punto" style="background:var(--g-cancelo)"></span>Ofertas sin respuesta</div>
+    <div class="pd-kpi" ${tip(`<div class="t">Ofertas vencidas</div>Ofertas enviadas que pasaron 40 segundos sin aceptar ni rechazar. El sistema no sabe si al conductor le sonó, le sonó tarde o no le llegó.`)}>
+      <div class="que"><span class="punto" style="background:var(--g-cancelo)"></span>Ofertas vencidas</div>
       <div class="cuanto">${vencPct == null ? '—' : Math.round(vencPct) + '%'}</div>
-      <div class="detalle">${numero(d.ofertas_vencidas ?? 0)} de ${numero(d.ofertas ?? 0)} se vencieron</div>
+      <div class="detalle">${numero(d.ofertas_vencidas ?? 0)} de ${numero(d.ofertas ?? 0)} ofertas enviadas</div>
       ${chVenc}</div>
   </div>`;
 }
@@ -1259,13 +1259,13 @@ function pedidosAlertas(d) {
   if (d.ofertas >= 5 && d.ofertas_vencidas / d.ofertas >= 0.35) {
     const de10 = Math.round((10 * d.ofertas_vencidas) / d.ofertas);
     items.push({ peso: 100 * d.ofertas_vencidas / d.ofertas, tono: 'grave', icono: '!',
-      titulo: `${de10} de cada 10 ofertas se vencieron sin respuesta (${numero(d.ofertas_vencidas)} de ${numero(d.ofertas)}).`,
-      hacer: `Por eso se cayeron <b>${plural(causas.no_respondieron ?? 0, 'pedido', 'pedidos')}</b>. En <b>En la calle → Conexión de hoy</b> se ve qué conductores dejan vencer más ofertas.` });
+      titulo: `${de10} de cada 10 ofertas vencieron (${numero(d.ofertas_vencidas)} de ${numero(d.ofertas)}).`,
+      hacer: `<b>${plural(causas.no_respondieron ?? 0, 'pedido se cayó', 'pedidos se cayeron')}</b> así: se enviaron y nadie aceptó. El detalle por conductor está en <b>Actividad</b>.` });
   }
   if ((causas.nadie_cerca ?? 0) >= 3 && caidos && causas.nadie_cerca / caidos >= 0.25) {
     items.push({ peso: 60 + 40 * causas.nadie_cerca / caidos, tono: 'grave', icono: '!',
       titulo: `${plural(causas.nadie_cerca, 'pedido', 'pedidos')} sin un solo conductor disponible cerca.`,
-      hacer: 'No había nadie conectado a esa hora o en esa zona. Mira abajo en qué horas pasa.' });
+      hacer: 'Ningún conductor disponible tenía ubicación reciente dentro del límite. Abajo se ve a qué horas pasa.' });
   }
   // Peor franja: hasta 3 horas seguidas con más pedidos caídos (mínimo 4) y menos del 40 % de éxito.
   const hh = d.hora_del_dia ?? [];
@@ -1283,7 +1283,7 @@ function pedidosAlertas(d) {
   if (mejor) {
     items.push({ peso: 70 + mejor.cai, tono: 'grave', icono: '◷',
       titulo: `Entre ${horaTxt(mejor.desde)} y ${horaTxt(mejor.hasta % 24)} se cayeron ${mejor.cai} de ${mejor.tot} pedidos${mejor.ter ? '' : ': ninguno se hizo'}.`,
-      hacer: 'Es la franja más débil. Hace falta tener conductores conectados (y respondiendo) a esa hora.' });
+      hacer: 'Es la franja con más pedidos caídos.' });
   }
   const exito = tasaExito(g.hecho, d.total, g.curso);
   const ant = d.anterior ?? {};
@@ -1293,20 +1293,20 @@ function pedidosAlertas(d) {
     if (Math.abs(dif) >= 10) {
       items.push({ peso: Math.abs(dif), tono: dif < 0 ? 'grave' : 'bien', icono: dif < 0 ? '▼' : '▲',
         titulo: `Se hicieron el ${Math.round(exito)}% de los pedidos; ${comp}, el ${Math.round(antes)}%.`,
-        hacer: dif < 0 ? 'Va peor que antes. Mira en la gráfica de tendencia cuándo empezó a bajar.' : 'Va mejor que antes.' });
+        hacer: dif < 0 ? 'Bajó. La gráfica de abajo muestra desde cuándo.' : 'Subió.' });
     }
   }
   const motivos = d.motivos ?? {};
   if ((motivos.se_demoro ?? 0) >= 3) {
     items.push({ peso: 40 + motivos.se_demoro, tono: 'aviso', icono: '…',
       titulo: `${plural(motivos.se_demoro, 'pasajero canceló', 'pasajeros cancelaron')} porque «se demoró mucho».`,
-      hacer: 'Estaban esperando ofertas que nadie contestaba: es el mismo problema de las ofertas vencidas.' });
+      hacer: 'Es el motivo que eligieron al cancelar.' });
   }
   const colgados = d.resultados?.se_quedo_buscando ?? 0;
   if (colgados > 0) {
     items.push({ peso: 30 + colgados, tono: 'aviso', icono: '?',
       titulo: `${plural(colgados, 'pedido se quedó', 'pedidos se quedaron')} "buscando" sin cerrarse.`,
-      hacer: 'Pasa cuando la app del pasajero se cierra antes de que termine la búsqueda. Lo estamos corrigiendo en el sistema.' });
+      hacer: 'Quedaron abiertos, sin resultado. Falla pendiente de corregir.' });
   }
   if (!items.length && terminaron >= 3) {
     items.push({ peso: 0, tono: 'bien', icono: '✓', titulo: 'No se ve nada fuera de lo normal en este periodo.', hacer: '' });
@@ -1314,7 +1314,7 @@ function pedidosAlertas(d) {
   if (!items.length) return '';
   items.sort((a, b) => b.peso - a.peso);
   return `<section class="pd-seccion"><h2>Lo que hay que mirar</h2>
-    <p class="sub">Sale solo de los datos del periodo. Lo más grave primero.</p>
+    <p class="sub">Calculado con los datos del periodo. Lo más grave primero.</p>
     <div class="pd-alertas">${items.slice(0, 4).map((x) => `<div class="pd-alerta ${x.tono}">
       <span class="icono" aria-hidden="true">${x.icono}</span><div class="titulo">${x.titulo}</div><div class="hacer">${x.hacer}</div></div>`).join('')}
     </div></section>`;
@@ -1377,12 +1377,12 @@ function pedidosTendencia(d, cubs) {
       <div class="pd-tarjeta"><h3>¿Va mejorando?</h3>
         <div class="graf-leyenda" style="margin-top:8px">
           <span><i class="trazo" style="border-color:var(--g-hecho)"></i>Se hicieron (%)</span>
-          <span><i class="trazo" style="border-color:var(--g-cancelo)"></i>Ofertas sin respuesta (%)</span>
+          <span><i class="trazo" style="border-color:var(--g-cancelo)"></i>Ofertas vencidas (%)</span>
           ${ant.total ? `<span><i class="trazo raya" style="border-color:var(--tinta-3)"></i>Éxito ${comp}</span>` : ''}</div>
         ${graficoLineas({ cubs, etiqueta, tipDe: (c) => tipCubeta(c, porHora),
           series: [{ valores: exito, color: 'hecho' }, { valores: venc, color: 'cancelo' }],
           referencia: ant.total ? { valor: (100 * ant.terminado) / ant.total, texto: `${comp}: ${pct(ant.terminado, ant.total)}%` } : null })}
-        <p class="sub" style="margin:10px 0 0">Cuando la línea roja sube, la verde baja: si los conductores no contestan, los pedidos se caen.</p></div>
+        <p class="sub" style="margin:10px 0 0">Verde: pedidos que se hicieron. Rojo: ofertas que vencieron.</p></div>
     </div></section>`;
 }
 
@@ -1419,7 +1419,7 @@ function detallePedido(p) {
   if (p.espera_s != null) partes.push(`conductor en ${duracionTxt(p.espera_s)}`);
   if (p.monto) partes.push(pesos(p.monto));
   if (grupo !== 'hecho' && grupo !== 'curso') {
-    if (!p.ofertas) partes.push('No se le ofreció a nadie: no había conductores cerca');
+    if (!p.ofertas) partes.push('No se envió a nadie: sin conductor disponible cerca');
     else {
       const que = [p.vencidas ? `${p.vencidas} ${p.vencidas === 1 ? 'se venció' : 'se vencieron'}` : '', p.rechazadas ? plural(p.rechazadas, 'rechazada', 'rechazadas') : ''].filter(Boolean).join(', ');
       partes.push(`${plural(p.ofertas, 'oferta', 'ofertas')}${que ? `: ${que}` : ''}`);
@@ -1540,9 +1540,10 @@ function conectarPedidos() {
 // Don Miguel, 7-dic: "la estadística de los conductores que NO se están
 // conectando". Cruza la lista oficial con lo que pasó en la app.
 // ============================================================================
-const actividadVista = { dias: 7, filtro: 'todos' };
+const actividadVista = { rango: '7d', filtro: 'todos' };
 let ultimaActividad = null;
-const RANGOS_ACTIVIDAD = [[1, 'Hoy'], [7, 'Últimos 7 días'], [30, 'Últimos 30 días']];
+// [clave, días que abarca, cuántos días atrás termina, nombre]
+const RANGOS_ACTIVIDAD = [['hoy', 1, 0, 'Hoy'], ['ayer', 1, 1, 'Ayer'], ['7d', 7, 0, 'Últimos 7 días'], ['30d', 30, 0, 'Últimos 30 días']];
 const CONEXION = {
   sin_registro: ['grave',  'No se ha registrado', 0],
   no_conecto:   ['grave',  'No se conectó',       1],
@@ -1577,14 +1578,14 @@ const FILTROS_ACTIVIDAD = [
   ['no_conectan', 'No se conectan',   (c) => c.conexion === 'sin_registro' || c.conexion === 'no_conecto'],
   ['poco',        'Se conectan poco', (c) => c.conexion === 'muy_poco' || c.conexion === 'poco'],
   ['no_aceptan',  'No aceptan',       (c) => c.noAcepta],
-  ['responden',   'Responden bien',   (c) => c.responde],
+  ['responden',   'Aceptan',          (c) => c.responde],
 ];
 
 function actividadCabeza() {
   return `<div class="cabeza"><div class="crece"><h1>Actividad de conductores</h1>
-      <p>La lista oficial cruzada con la app: quién se conecta y cuánto, a quién lo desconecta el celular y quién acepta los servicios que le llegan.</p></div>
+      <p>La lista oficial cruzada con la app: quién se conecta, cuánto tiempo, cuántas veces pierde la conexión y cuántas ofertas acepta.</p></div>
     <div class="segmentos" role="group" aria-label="Periodo">
-      ${RANGOS_ACTIVIDAD.map(([v, t]) => `<button data-adias="${v}" aria-pressed="${actividadVista.dias === v}">${t}</button>`).join('')}
+      ${RANGOS_ACTIVIDAD.map(([k, , , t]) => `<button data-arango="${k}" aria-pressed="${actividadVista.rango === k}">${t}</button>`).join('')}
     </div></div>`;
 }
 
@@ -1607,7 +1608,7 @@ function actividadKpis(d, lista) {
     <div class="pd-kpi"><div class="que"><span class="punto" style="background:var(--g-nadie)"></span>Se conectan poco</div>
       <div class="cuanto">${numero(poco)}</div>
       <div class="detalle">menos de ${horasTxt((16 / 7) * d.dias)} en el periodo</div></div>
-    <div class="pd-kpi" ${tip('<div class="t">Aceptación</div>De las ofertas que les sonaron y terminaron aceptadas, vencidas o rechazadas, cuántas aceptaron. No cuentan las que se cerraron porque otro conductor aceptó primero.')}>
+    <div class="pd-kpi" ${tip('<div class="t">Aceptación</div>De las ofertas enviadas que terminaron aceptadas, vencidas o rechazadas, cuántas se aceptaron. No cuentan las que se cerraron porque otro conductor aceptó primero.')}>
       <div class="que"><span class="punto" style="background:var(--g-hecho)"></span>Aceptación</div>
       <div class="cuanto">${resp ? pct(acep, resp) + '%' : '—'}<small>${numero(acep)}</small></div>
       <div class="detalle">${numero(acep)} de ${numero(resp)} ofertas</div></div>
@@ -1622,8 +1623,8 @@ function actividadTendencia(d) {
   if (serie.length < 2 || !serie.some((s) => s.respondidas > 0)) return '';
   return `<section class="pd-seccion"><div class="pd-tarjeta">
     <h3>¿Está mejorando la aceptación?</h3>
-    <p class="sub">Ofertas que les sonaron a los conductores cada día. Encima de cada columna, el % que aceptaron.</p>
-    <div class="graf-leyenda"><span>${muestra('hecho')}Aceptaron</span><span>${muestra('cancelo')}Dejaron vencer o rechazaron</span></div>
+    <p class="sub">Ofertas enviadas cada día. Encima de cada columna, el % aceptado.</p>
+    <div class="graf-leyenda"><span>${muestra('hecho')}Aceptaron</span><span>${muestra('cancelo')}Vencieron o rechazaron</span></div>
     ${graficoColumnas({ cubs: serie, capas: [['aceptadas', 'hecho'], ['no', 'cancelo']], bajo: true,
       etiqueta: (c) => diaCorto(c.t),
       tipDe: (c) => `<div class="t">${esc(nombreDia(c.t))}</div>
@@ -1638,13 +1639,13 @@ function filaActividad(c) {
   const [tono, texto] = CONEXION[c.conexion];
   const ultima = c.ultima_conexion ?? c.ultima_ubicacion;
   const notas = [
-    c.noAcepta ? '<span class="estado grave">Conectado, pero no acepta</span>' : '',
-    c.responde ? '<span class="estado bien">Responde bien</span>' : '',
-    c.loApagan ? '<span class="estado aviso">El celular lo desconecta</span>' : '',
-    c.sin_avisos ? '<span class="estado aviso">Sin notificaciones</span>' : '',
+    c.noAcepta ? '<span class="estado grave">Conectado, no acepta</span>' : '',
+    c.responde ? '<span class="estado bien">Acepta ofertas</span>' : '',
+    c.loApagan ? '<span class="estado aviso">Pierde la conexión</span>' : '',
+    c.sin_avisos ? '<span class="estado aviso">Sin avisos en el celular</span>' : '',
   ].filter(Boolean).join(' ');
   const barra = c.respondidas
-    ? `<div class="ac-riel" ${tip(`<div class="t">${esc(movilTxt(c.movil))} · ofertas</div><div class="l"><span>Aceptó</span><b>${c.aceptadas}</b></div><div class="l"><span>Dejó vencer</span><b>${c.vencidas}</b></div><div class="l"><span>Rechazó</span><b>${c.rechazadas}</b></div>`)}><i style="width:${pct(c.aceptadas, c.respondidas)}%"></i></div>`
+    ? `<div class="ac-riel" ${tip(`<div class="t">${esc(movilTxt(c.movil))} · ofertas</div><div class="l"><span>Aceptó</span><b>${c.aceptadas}</b></div><div class="l"><span>Vencieron</span><b>${c.vencidas}</b></div><div class="l"><span>Rechazó</span><b>${c.rechazadas}</b></div>`)}><i style="width:${pct(c.aceptadas, c.respondidas)}%"></i></div>`
     : '';
   return `<tr>
     <td><span class="nombre">${esc(c.reemplazo ? 'Reemplazo' : movilTxt(c.movil))} · ${esc(c.nombre)}</span>
@@ -1654,6 +1655,7 @@ function filaActividad(c) {
     <td class="sub" style="white-space:nowrap">${ultima ? `${esc(nombreDia(fechaCo(ultima)))}<br>${esc(hora(ultima))}` : '—'}</td>
     <td class="num">${c.conexiones ? `${numero(c.apagados)} de ${numero(c.conexiones)}` : '—'}</td>
     <td class="num">${c.respondidas ? `<b>${numero(c.aceptadas)}</b> de ${numero(c.respondidas)}${barra}` : '—'}</td>
+    <td class="num">${c.vencidas ? `<span ${tip(`<div class="t">${esc(movilTxt(c.movil))} · ofertas vencidas</div><div class="l"><span>A 50 m o menos</span><b>${c.vencidas_50 ?? 0}</b></div><div class="l"><span>A 100 m o menos</span><b>${c.vencidas_100 ?? 0}</b></div><div class="l"><span>A 250 m o menos</span><b>${c.vencidas_250 ?? 0}</b></div><div class="l"><span>En total</span><b>${c.vencidas}</b></div><div class="pie">La distancia es entre el conductor y el pasajero cuando se envió la oferta.</div>`)}>${(c.vencidas_100 ?? 0) > 0 ? `<b>${numero(c.vencidas_100)}</b>` : '0'} de ${numero(c.vencidas)}</span>` : '—'}</td>
     <td class="num">${numero(c.viajes)}</td>
     <td>${notas}</td></tr>`;
 }
@@ -1664,20 +1666,21 @@ function actividadLista(d, lista) {
     .sort((a, b) => CONEXION[a.conexion][2] - CONEXION[b.conexion][2] || a.horas - b.horas || (a.movil ?? 99) - (b.movil ?? 99));
   return `<section class="pd-seccion" id="ac-lista"><div class="pd-lista-cabeza">
       <div><h2 style="font-size:18px;margin:0">Conductor por conductor</h2>
-        <p class="sub" style="margin:2px 0 0">Primero los que menos se conectan. Las horas son aproximadas: desde que se pone Disponible hasta que se apaga o el sistema lo apaga.</p></div>
+        <p class="sub" style="margin:2px 0 0">Primero los que menos se conectan. Las horas son aproximadas: desde que se pone Disponible hasta que pasa a No disponible o el sistema lo desconecta.</p></div>
       <div class="segmentos" role="group" aria-label="Filtrar conductores">
         ${FILTROS_ACTIVIDAD.map(([k, t, fn]) => `<button data-afiltro="${k}" aria-pressed="${f[0] === k}">${t} <span class="n">${numero(lista.filter(fn).length)}</span></button>`).join('')}
       </div></div>
     <div class="marco">${visibles.length ? `<div class="tabla-env"><table>
-      <thead><tr><th>Conductor</th><th>Conexión</th><th>Última vez</th><th class="num">Lo apagó el sistema</th><th class="num">Aceptó</th><th class="num">Viajes</th><th>Para revisar</th></tr></thead>
+      <thead><tr><th>Conductor</th><th>Conexión</th><th>Última vez</th><th class="num">Desconexiones</th><th class="num">Aceptó</th><th class="num">Vencidas a menos de 100 m</th><th class="num">Viajes</th><th>Para revisar</th></tr></thead>
       <tbody>${visibles.map(filaActividad).join('')}</tbody></table></div>
-      <div class="pie-tabla"><span>«Lo apagó el sistema»: veces que quedó en No disponible por falta de ubicación, de las veces que se conectó.</span></div>`
+      <div class="pie-tabla"><span>«Desconexiones»: veces que el sistema lo pasó a No disponible por 15 minutos sin ubicación, de las veces que se conectó.</span><span>«Vencidas a menos de 100 m»: ofertas que vencieron estando el conductor a una cuadra o menos del pasajero, del total de vencidas. Toca el número para ver el detalle por distancia.</span></div>`
       : vacio('motocarro', 'Nadie en este grupo', 'Cambia el filtro para ver a los demás.')}</div>
   </section>`;
 }
 
 async function hojaActividad() {
-  const d = await rpc('op_actividad_conductores', { p_dias: actividadVista.dias });
+  const [, dias, atras] = RANGOS_ACTIVIDAD.find(([k]) => k === actividadVista.rango) ?? RANGOS_ACTIVIDAD[2];
+  const d = await rpc('op_actividad_conductores', { p_dias: dias, p_atras: atras });
   tips = [];
   const lista = (d.conductores ?? []).map((c) => clasificarConductor(c, d.dias));
   ultimaActividad = { d, lista };
@@ -1689,8 +1692,8 @@ async function hojaActividad() {
 
 function conectarActividad() {
   conectarTips();
-  document.querySelectorAll('[data-adias]').forEach((b) => b.onclick = () => {
-    actividadVista.dias = Number(b.dataset.adias); actividadVista.filtro = 'todos';
+  document.querySelectorAll('[data-arango]').forEach((b) => b.onclick = () => {
+    actividadVista.rango = b.dataset.arango; actividadVista.filtro = 'todos';
     pintarHoja();
   });
   const conectarFiltros = () => document.querySelectorAll('[data-afiltro]').forEach((b) => b.onclick = () => {
@@ -1713,21 +1716,21 @@ const minutosLegibles = (m) => m >= 60 ? `${Math.floor(m / 60)} h ${String(m % 6
  */
 function tablaConexion(lista) {
   const cabeza = `<div class="cabeza" style="margin-top:28px"><div class="crece"><h1 style="font-size:22px">Conexión de conductores hoy</h1>
-    <p>Cuánto tiempo estuvo cada uno en Disponible y qué hizo con los viajes que le llegaron. "Se le vencieron" son ofertas que no respondió en los 40 segundos.</p></div></div>`;
+    <p>Cuánto tiempo estuvo cada uno en Disponible y qué pasó con las ofertas que se le enviaron. «Vencieron»: pasaron 40 segundos sin aceptar ni rechazar.</p></div></div>`;
   if (!lista.length) return cabeza + `<div class="marco">${vacio('motocarro', 'Nadie se ha conectado hoy',
     'Cuando un conductor se ponga en Disponible, aparece aquí con su tiempo conectado.')}</div>`;
   return cabeza + `<div class="marco"><div class="tabla-env"><table>
-    <thead><tr><th>Conductor</th><th>Ahora</th><th class="num">Disponible hoy</th><th class="num">Ofertas</th><th class="num">Aceptó</th><th class="num">Se le vencieron</th><th class="num">Viajes</th></tr></thead>
+    <thead><tr><th>Conductor</th><th>Ahora</th><th class="num">Disponible hoy</th><th class="num">Ofertas</th><th class="num">Aceptó</th><th class="num">Vencieron</th><th class="num">Viajes</th></tr></thead>
     <tbody>${lista.map((c) => {
       const fresca = c.ubicacion_at && (Date.now() - new Date(c.ubicacion_at).getTime()) < 5 * 60 * 1000;
       const ahora = !c.disponible ? '<span class="estado neutro">No disponible</span>'
         : fresca ? '<span class="estado bien">Disponible</span>'
-        : '<span class="estado aviso">Sin señal</span>';
+        : '<span class="estado aviso">Sin ubicación</span>';
       const vencidas = c.vencidas > 0 && c.vencidas >= c.aceptadas ? `<b style="color:var(--grave)">${numero(c.vencidas)}</b>` : numero(c.vencidas);
       return `<tr>
       <td><div class="nombre">${c.numero_movil ? `M${String(c.numero_movil).padStart(2, '0')} · ` : ''}${esc(c.nombre ?? 'Sin nombre')}</div>
         <div class="sub"><a href="tel:${esc(c.telefono)}">${esc(telefonoLegible(c.telefono))}</a></div></td>
-      <td>${ahora}${c.apagado_sin_senal > 0 ? `<div class="sub">Se quedó sin señal ${plural(c.apagado_sin_senal, 'vez', 'veces')}</div>` : ''}
+      <td>${ahora}${c.apagado_sin_senal > 0 ? `<div class="sub">El sistema lo desconectó ${plural(c.apagado_sin_senal, 'vez', 'veces')}</div>` : ''}
         <div class="sub">Última ubicación ${esc(haceCuanto(c.ubicacion_at))}</div></td>
       <td class="num">${minutosLegibles(c.min_disponible)}</td>
       <td class="num">${numero(c.ofertas)}</td>
@@ -1757,7 +1760,7 @@ function tablaCancelaciones(lista) {
       <td>${c.motivo ? esc(MOTIVO_CANCELACION[c.motivo] ?? c.motivo) : '<span class="sub">Sin motivo</span>'}
         ${c.con_conductor ? '<div class="sub">El conductor ya venía en camino</div>' : ''}</td>
       <td>${esc(c.destino ?? 'Punto en el mapa')}</td>
-      <td class="num">${numero(c.ofertas)}${c.vencidas ? `<div class="sub">${numero(c.vencidas)} sin respuesta</div>` : ''}</td>
+      <td class="num">${numero(c.ofertas)}${c.vencidas ? `<div class="sub">${numero(c.vencidas)} vencidas</div>` : ''}</td>
       <td class="num">${c.espera_min_s != null ? `${Math.floor(c.espera_min_s / 60)}:${String(c.espera_min_s % 60).padStart(2, '0')} min` : '—'}</td>
     </tr>`).join('')}</tbody></table></div></div>`;
 }
@@ -1780,7 +1783,7 @@ function tablaEnCalle(lista) {
       <td class="sub">${esc(haceCuanto(v.inicio_at ?? v.creado_at))}</td>
       <td>${v.conductor_ubicacion
         ? `<a target="_blank" rel="noopener" href="https://maps.google.com/?q=${v.conductor_ubicacion.lat},${v.conductor_ubicacion.lng}">Abrir en el mapa</a><div class="sub">${esc(haceCuanto(v.conductor_ubicacion_at))}</div>`
-        : '<span class="sub">Sin señal del celular</span>'}</td>
+        : '<span class="sub">Sin ubicación reciente</span>'}</td>
     </tr>`).join('')}</tbody></table></div></div>`;
 }
 
@@ -1924,7 +1927,7 @@ async function hojaSeguridad() {
  */
 function tablaNoAparecieron(lista) {
   const cabeza = `<div class="cabeza" style="margin-top:28px"><div class="crece"><h1 style="font-size:22px">Pasajeros que no aparecieron</h1>
-    <p>El conductor llegó al punto, le escribió, esperó y el pasajero no salió ni contestó. Si un pasajero se repite, vale la pena llamarlo.</p></div></div>`;
+    <p>El conductor llegó al punto, esperó y canceló porque el pasajero no salió. Si un pasajero se repite, vale la pena llamarlo.</p></div></div>`;
   if (!lista.length) return cabeza + `<div class="marco">${vacio('escudo', 'Ninguna queja',
     'Cuando un conductor cancele porque el pasajero no apareció, queda aquí con la hora, quién era y dónde lo esperó.')}</div>`;
   return cabeza + `<div class="marco"><div class="tabla-env"><table>
@@ -1963,7 +1966,7 @@ async function hojaMunicipios() {
   const lista = await rpc('op_municipios');
   const cabeza = `<div class="cabeza"><div class="crece"><h1>Pueblos y tarifas</h1>
     <p>Un pueblo solo se puede activar con sus dos tarifas puestas. El precio se redondea a los 500 más cercanos.</p></div></div>`;
-  if (!lista.length) return cabeza + `<div class="marco">${vacio('pin', 'No hay pueblos cargados', 'Los pueblos y sus tarifas se cargan con las migraciones de la base de datos. Corre <b>npx supabase db push</b> y vuelve a abrir esta pestaña.')}</div>`;
+  if (!lista.length) return cabeza + `<div class="marco">${vacio('pin', 'No hay pueblos cargados', 'Los pueblos y sus tarifas se cargan con las migraciones de la base de datos. Corre <b>npx supabase db push --remote</b> y vuelve a abrir esta pestaña.')}</div>`;
   return cabeza + `<div class="marco"><div class="tabla-env"><table>
     <thead><tr><th>Pueblo</th><th>Estado</th><th class="num">Tarifa base</th><th class="num">Por kilómetro</th><th class="num">Destinos</th><th class="num">Conductores</th><th></th></tr></thead>
     <tbody>${lista.map((m) => `<tr>
@@ -2336,7 +2339,7 @@ function clienteDemo() {
       { nombre: 'Jorge Ríos', telefono: '+573000000207', numero_movil: 7, disponible: true, ubicacion_at: new Date(Date.now() - 9e5).toISOString(), min_disponible: 245, apagado_sin_senal: 2, ofertas: 11, aceptadas: 1, vencidas: 10, rechazadas: 0, viajes: 1 },
       { nombre: 'Luis Ramírez', telefono: '+573000000215', numero_movil: 15, disponible: false, ubicacion_at: new Date(Date.now() - 7.2e6).toISOString(), min_disponible: 48, apagado_sin_senal: 1, ofertas: 2, aceptadas: 0, vencidas: 1, rechazadas: 1, viajes: 0 },
     ],
-    op_actividad_conductores: ({ p_dias }) => {
+    op_actividad_conductores: ({ p_dias, p_atras }) => {
       const dias = p_dias || 7;
       const nombres = ['Ana Gómez', 'Luis Ramírez', 'Marta Ruiz', 'Pedro Cano', 'Rosa Marín', 'Julián Ossa', 'Óscar Henao', 'Elkin Ríos', 'Fabián Loaiza', 'Darío Mejía', 'Nelson Arias', 'Wilson Tabares'];
       const base = [[0,0,0,0,0,0,0],[0,0,0,0,0,0,0],[5,3.4,13,11,1,0,0],[4,2,5,5,3,1,0],[6,10.4,37,31,17,0,0],[6,15.3,56,35,5,2,2],[6,26,45,26,20,15,10],[6,25.2,38,33,14,4,4],[7,38.6,48,40,37,0,0],[6,45.6,11,8,50,3,2],[6,47.4,46,39,64,22,20],[7,59.7,89,43,67,18,18]];
@@ -2348,10 +2351,11 @@ function clienteDemo() {
         ultima_conexion: cx ? new Date(Date.now() - (12 - i) * 5 * 3600e3).toISOString() : null,
         ultima_ubicacion: i === 1 ? new Date(Date.now() - 16 * 86400e3).toISOString() : null,
         respondidas: Math.round(re * k), aceptadas: Math.round(ac * k), vencidas: Math.round((re - ac) * k), rechazadas: 0,
+        vencidas_50: Math.round((re - ac) * k * 0.2), vencidas_100: Math.round((re - ac) * k * 0.45), vencidas_250: Math.round((re - ac) * k * 0.8),
         viajes: Math.round(vi * k), sin_avisos: i === 2 }));
       const serie = [[98,21,16],[87,21,18],[113,26,19],[70,15,20],[33,8,18],[57,10,19],[31,9,16]].slice(-Math.min(dias, 7))
         .map(([r, a, c], i, arr) => ({ t: sumarDias(h, i - arr.length + 1), respondidas: r, aceptadas: a, conectados: c }));
-      return { dias, conductores, serie };
+      return { dias, atras: p_atras || 0, conductores, serie };
     },
     op_pedidos: ({ p_rango }) => {
       const porHora = p_rango === 'hoy' || p_rango === 'ayer';
