@@ -2285,12 +2285,13 @@ function mensajeDelDia(lista, cuando, fecha) {
     const partes = [];
     if (moviles('no_toma')) partes.push(`Les llegaron viajes y no los tomaron: ${moviles('no_toma')}.`);
     if (moviles('queja')) partes.push(`Aceptaron un viaje y no recogieron al pasajero: ${moviles('queja')}.`);
-    if (moviles('desconecta')) partes.push(`La app se les está desconectando: ${moviles('desconecta')}. Pasen por la central para revisarles el celular.`);
+    if (moviles('desconecta')) partes.push(`La app se les está desconectando: ${moviles('desconecta')}. Revisen los 3 pasos de abajo.`);
     if (moviles('actualizar')) partes.push(`Tienen la app sin actualizar: ${moviles('actualizar')}. Actualicen en la Play Store.`);
     if (partes.length) lineas.push('*Para mejorar:*', ...partes);
   } else {
-    lineas.push('*Recordatorio para todos:*', 'Mantengan la app abierta de fondo, el celular con datos, y acepten los viajes que les lleguen. Si la app se les desconecta, pasen por la central.');
+    lineas.push('*Recordatorio para todos:*', 'Mantengan la app abierta de fondo, el celular con datos, y acepten los viajes que les lleguen.');
   }
+  lineas.push('', '*Si la app se les desconecta:*', '1. Cierren la app del todo y vuelvan a abrirla, y pónganse en Disponible otra vez.', '2. En los ajustes del celular, el permiso de ubicación de MiMotoYa debe estar en "Permitir todo el tiempo" (en iPhone: "Siempre").', '3. En Android, la batería de MiMotoYa debe estar en "Sin restricciones".', 'Si después de eso sigue igual, avisen por este grupo.');
   return lineas.join('\n').trim();
 }
 
