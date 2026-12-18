@@ -2136,7 +2136,7 @@ function vivoBuscando(d) {
     const o = p.oferta;
     return `<article class="nv-pedido ${urge ? 'urge' : ''}">
       <div class="arriba"><span class="nombre">${esc(p.pasajero ?? 'Sin nombre')}</span><span class="nv-reloj" title="Tiempo esperando">${relojTxt(p.segundos)}</span></div>
-      <div class="sub">${p.referencia ? esc(p.referencia) + ' → ' : 'Va para '}${esc(p.destino ?? 'un punto del mapa')} · ${pesos(p.precio)}</div>
+      <div class="sub">${p.referencia ? esc(p.referencia) + ' → ' : 'Va para '}${esc(p.destino ?? 'un punto del mapa')} · ${pesos(p.precio)}${p.destino_detalle ? `<br>“${esc(p.destino_detalle)}”` : ''}</div>
       <div><span class="nv-chip ${urge ? 'aviso' : 'neutro'}">Intento ${numero(Math.max(1, p.intento))} de ${numero(d.intentos_max ?? 6)}</span>
         <span class="sub" style="margin-left:6px">${o ? `Ofrecido a ${esc([mv(o.movil), corto(o.nombre)].filter(Boolean).join(' '))}${o.distancia_m != null ? `, a ${numero(o.distancia_m)} m` : ''}` : 'Buscando a quién ofrecerlo'}</span></div>
       <div class="acciones">${p.telefono ? `<a class="btn alto ${urge ? 'fuerte' : ''}" href="tel:${esc(p.telefono)}">Llamar · ${esc(telefonoLegible(p.telefono))}</a>` : ''}</div>
@@ -2158,7 +2158,7 @@ function vivoEnViaje(d) {
         <td class="sub" style="white-space:nowrap">${esc(hora(v.at))}</td>
         <td><div class="nombre">${esc(v.pasajero ?? 'Sin nombre')}</div><div class="sub">${telEnlace(v.telefono)}</div></td>
         <td><div class="nombre">${esc([mv(v.movil), corto(v.conductor)].filter(Boolean).join(' '))}</div><div class="sub">${telEnlace(v.conductor_telefono)}</div></td>
-        <td>${esc(v.destino ?? 'Punto en el mapa')}</td>
+        <td>${esc(v.destino ?? 'Punto en el mapa')}${v.destino_detalle ? `<div class="sub">“${esc(v.destino_detalle)}”</div>` : ''}</td>
         <td>${v.sos > 0 ? '<span class="estado sos">SOS</span> ' : ''}${estadoHtml}</td></tr>`;
     }).join('')}</tbody></table></div>`;
 }
@@ -2170,7 +2170,7 @@ function vivoSinConductor(d) {
   const orden = [...lista].sort((a, b) => ((a.llamado || a.resuelto) - (b.llamado || b.resuelto)) || (a.at < b.at ? 1 : -1));
   return orden.slice(0, 6).map((p) => `<div class="nv-fila">
       <div><div class="nombre">${esc(p.pasajero ?? 'Sin nombre')}</div>
-        <div class="sub">${esc(hora(p.at))} · a ${esc(p.destino ?? 'un punto del mapa')} · ${telEnlace(p.telefono)}</div></div>
+        <div class="sub">${esc(hora(p.at))} · a ${esc(p.destino ?? 'un punto del mapa')}${p.destino_detalle ? ` (“${esc(p.destino_detalle)}”)` : ''} · ${telEnlace(p.telefono)}</div></div>
       <div class="acc">${p.resuelto ? '<span class="sub" style="color:var(--bien);font-weight:600">Después consiguió viaje</span>'
         : p.llamado ? `<button class="btn" data-llamado="${esc(p.solicitud_id)}" data-valor="0" title="Quitar la marca">Ya se le llamó ✓</button>`
         : `${p.telefono ? `<a class="btn" href="tel:${esc(p.telefono)}">Llamar</a>` : ''}<button class="btn" data-llamado="${esc(p.solicitud_id)}" data-valor="1">Ya lo llamé</button>`}</div>
@@ -2386,7 +2386,7 @@ function detalleServicio(s) {
       <div><div class="sub">Pasajero</div><div class="nombre">${esc(s.pasajero ?? 'Sin nombre')}</div><div>${telEnlace(s.telefono)}</div></div>
       <div><div class="sub">Lo tomó</div>${c ? `<div class="nombre">${esc([mv(c.movil), c.nombre].filter(Boolean).join(' '))}</div><div>${telEnlace(c.telefono)}${c.placa ? ` · ${esc(String(c.placa).toUpperCase())}` : ''}</div>` : '<div class="nombre">Nadie</div>'}</div>
     </div>
-    <div class="sub">Destino: <b style="color:var(--tinta)">${esc(s.destino ?? 'un punto del mapa')}</b> · ${pesos(s.precio)}${s.metodo_pago ? ` · ${esc(s.metodo_pago)}` : ''}${s.referencia ? `<br>Referencia para recogerlo: ${esc(s.referencia)}` : ''}</div>
+    <div class="sub">Destino: <b style="color:var(--tinta)">${esc(s.destino ?? 'un punto del mapa')}</b> · ${pesos(s.precio)}${s.metodo_pago ? ` · ${esc(s.metodo_pago)}` : ''}${s.destino_detalle ? `<br>Detalle del destino: <b style="color:var(--tinta)">${esc(s.destino_detalle)}</b>` : ''}${s.referencia ? `<br>Referencia para recogerlo: ${esc(s.referencia)}` : ''}</div>
     <ol class="nv-pasos">${pasos.join('')}</ol>
     ${(s.quejas ?? []).map((q) => `<div class="nv-queja"><b>Queja</b> · ${esc(diaYHora(q.at))}${q.operador ? ` · ${esc(q.operador)}` : ''}<br>${esc(q.texto)}</div>`).join('')}
     <label class="sub" style="display:flex;flex-direction:column;gap:4px;font-weight:500">Anotar una queja
@@ -2426,7 +2426,7 @@ function buscarHTML(d) {
               <td style="white-space:nowrap">${esc(diaYHora(s.at))}</td>
               <td><div class="nombre">${esc(s.pasajero ?? 'Sin nombre')}</div><div class="sub" style="white-space:nowrap">${esc(telefonoLegible(s.telefono))}</div></td>
               <td>${s.conductor ? esc([mv(s.conductor.movil), corto(s.conductor.nombre)].filter(Boolean).join(' ')) : '<span class="sub">Nadie</span>'}</td>
-              <td>${esc(s.destino ?? 'Punto en el mapa')}</td>
+              <td>${esc(s.destino ?? 'Punto en el mapa')}${s.destino_detalle ? `<div class="sub">“${esc(s.destino_detalle)}”</div>` : ''}</td>
               <td><span class="estado ${tono}">${esc(texto)}</span>${(s.quejas ?? []).length ? ` <span class="nv-chip aviso">${plural(s.quejas.length, 'queja', 'quejas')}</span>` : ''}</td></tr>`;
           }).join('')}</tbody></table></div>
           <p class="sub" style="margin:10px 0 0">«No lo recogieron»: un conductor aceptó, nunca marcó que llegó y el pasajero terminó cancelando. Toque una fila para ver el detalle.</p>`
@@ -2854,7 +2854,7 @@ function clienteDemo() {
         hoy: { pedidos: 15, hechos: 6, sin_conductor: 4, cancelados: 3 },
         buscando: [
           { solicitud_id: 's1', at: hace(72), segundos: 72, pasajero: 'Erika Giraldo', telefono: '+573052954681', referencia: 'Casa azul, portón negro', destino: 'La Bomba', precio: 2600, intento: 3, oferta: { nombre: 'Jhovanny Vélez', movil: 12, distancia_m: 180 } },
-          { solicitud_id: 's2', at: hace(18), segundos: 18, pasajero: 'Valentina González', telefono: '+573194149682', referencia: null, destino: 'El Cerro', precio: 2600, intento: 1, oferta: { nombre: 'John James Mosquera', movil: 19, distancia_m: 95 } },
+          { solicitud_id: 's2', at: hace(18), segundos: 18, pasajero: 'Valentina González', telefono: '+573194149682', referencia: null, destino: 'El Cerro', destino_detalle: 'Finca La Esperanza, segunda portada', precio: 2600, intento: 1, oferta: { nombre: 'John James Mosquera', movil: 19, distancia_m: 95 } },
         ],
         en_viaje: [
           { viaje_id: 'v1', at: hace(600), estado: 'en_curso', llegada_at: hace(420), inicio_at: hace(240), pasajero: 'Natalia Ocampo', telefono: '+573105314679', conductor: 'Jaime Andrés', conductor_telefono: '+573217830033', movil: 25, destino: 'Inpec / Julio Tejo', seg_sin_ubicacion: 8, sos: 0 },
@@ -2909,7 +2909,7 @@ function clienteDemo() {
         { solicitud_id: 'b1', at: en(-1, 16, 8), pasajero: 'Juliana González', telefono: '+573011022059', referencia: null, destino: 'El Cerro', precio: 2600, metodo_pago: 'efectivo', motivo: null, resultado: 'no_recogieron',
           conductor: { nombre: 'Jhon Fredy Arias', telefono: '+573159902114', movil: 4, placa: 'TKR412' }, aceptado_at: en(-1, 16, 9), llegada_at: null, inicio_at: null, fin_at: null,
           ofertas: [{ at: en(-1, 16, 8), resultado: 'aceptada', distancia_m: 140, nombre: 'Jhon Fredy Arias', movil: 4 }], quejas: [] },
-        { solicitud_id: 'b2', at: en(0, 9, 57), pasajero: 'Natalia Ocampo', telefono: '+573105314679', referencia: 'Frente a la panadería', destino: 'Inpec / Julio Tejo', precio: 2600, metodo_pago: 'efectivo', motivo: null, resultado: 'hecho',
+        { solicitud_id: 'b2', at: en(0, 9, 57), pasajero: 'Natalia Ocampo', telefono: '+573105314679', referencia: 'Frente a la panadería', destino: 'Inpec / Julio Tejo', destino_detalle: 'La casa de rejas verdes, al lado de la tienda', precio: 2600, metodo_pago: 'efectivo', motivo: null, resultado: 'hecho',
           conductor: { nombre: 'John James Mosquera', telefono: '+573208431980', movil: 19, placa: 'SVM08C' }, aceptado_at: en(0, 9, 57), llegada_at: en(0, 9, 59), inicio_at: en(0, 10, 0), fin_at: en(0, 10, 5), lejos_destino_m: 501,
           ofertas: [{ at: en(0, 9, 57), resultado: 'aceptada', distancia_m: 88, nombre: 'John James Mosquera', movil: 19 }], quejas: [] },
         { solicitud_id: 'b3', at: en(0, 12, 42), pasajero: 'Sebastián Morales Aguirre', telefono: '+573127842263', referencia: null, destino: 'Alto de Humo', precio: 2600, metodo_pago: 'efectivo', motivo: 'probando', resultado: 'no_recogieron',
