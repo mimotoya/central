@@ -461,6 +461,133 @@ pre.sql { background: var(--hoja-2); border: 1px solid var(--linea); padding: 12
   tbody td.num[data-col]::before { content: attr(data-col) ": "; color: var(--tinta-3); }
   .ac-riel { margin-left: 0; }
 }
+
+/* ===========================================================================
+   Central nueva (18-dic-2026): menú lateral y tres pantallas de trabajo.
+   Don Miguel y la asesora: "que no haya que scrollear tanto" y "un apartado
+   donde aparezcan los que van súper bien y los que no tanto".
+   La banda de arriba pasa a ser una barra lateral: cada sección a un clic.
+   =========================================================================== */
+.app { display: flex; min-height: 100vh; align-items: stretch; }
+.lateral {
+  flex: none; width: 238px; background: var(--bosque); color: var(--sobre-bosque);
+  display: flex; flex-direction: column; gap: 4px; padding: 18px 12px 14px;
+  position: sticky; top: 0; height: 100vh; overflow-y: auto;
+}
+.lateral .marca { padding: 2px 10px 14px; }
+.lateral .nav { display: flex; flex-direction: column; gap: 3px; margin: 0; overflow: visible; align-self: auto; }
+.lateral .pestana {
+  align-self: stretch; height: auto; min-height: 42px; padding: 9px 12px; border-radius: 10px;
+  justify-content: flex-start; text-align: left; white-space: normal; font-weight: 500; color: var(--sobre-bosque);
+}
+.lateral .pestana .ico { width: 18px; height: 18px; opacity: .9; }
+.lateral .pestana .conteo { margin-left: auto; }
+.lateral .pestana[aria-selected="true"] { background: var(--papel); color: var(--tinta); font-weight: 600; }
+.nav-sep { height: 1px; background: var(--bosque-3); margin: 8px; }
+.lateral .herramientas { margin: auto 0 0; flex-direction: column; align-items: stretch; gap: 8px; padding-top: 14px; }
+.lateral .herramientas .fila { display: flex; gap: 6px; }
+.lateral .herramientas .fila .boton-banda { flex: 1; justify-content: center; height: 36px; }
+.lateral .vivo { padding: 0 6px; white-space: normal; }
+.contenido { flex: 1; min-width: 0; }
+.contenido main { max-width: 1340px; margin: 0; padding: 22px 28px 40px; }
+@media (max-width: 900px) {
+  .app { flex-direction: column; }
+  .lateral { position: static; width: auto; height: auto; padding: 10px 12px; }
+  .lateral .marca { padding: 0 4px 8px; }
+  .lateral .nav { flex-direction: row; overflow-x: auto; scrollbar-width: none; }
+  .lateral .pestana { white-space: nowrap; }
+  .nav-sep { display: none; }
+  .lateral .herramientas { flex-direction: row; align-items: center; margin: 8px 0 0; padding-top: 0; }
+  .lateral .herramientas .fila { margin-left: auto; }
+  .lateral .herramientas .fila .boton-banda { flex: none; }
+  .contenido main { padding: 16px 14px 32px; }
+}
+
+.nv-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 18px; }
+.nv-tiles.tres { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.nv-tile { background: var(--hoja); border: 1px solid var(--linea-suave); border-radius: 16px; padding: 14px 18px; min-width: 0; }
+.nv-tile .que { font-size: 13px; color: var(--tinta-2); font-weight: 500; }
+.nv-tile .cuanto { font-size: 40px; line-height: 1.05; font-weight: 700; }
+.nv-tile .cuanto small { font-size: 18px; font-weight: 600; color: var(--tinta-2); }
+.nv-tile .detalle { font-size: 12.5px; color: var(--tinta-2); }
+.nv-tile.bien .cuanto { color: var(--bien); }
+.nv-tile.aviso .cuanto { color: var(--aviso); }
+.nv-tile.grave .cuanto, .nv-tile .detalle.grave { color: var(--grave); }
+.nv-tile.f-bien { background: var(--bien-fondo); border-color: transparent; }
+.nv-tile.f-aviso { background: var(--aviso-fondo); border-color: transparent; }
+.nv-tile.f-grave { background: var(--grave-fondo); border-color: transparent; }
+.nv-dos { display: flex; flex-wrap: wrap; gap: 18px; align-items: flex-start; }
+.nv-dos > .ancho { flex: 999 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 18px; }
+.nv-dos > .lado { flex: 1 1 300px; max-width: 430px; min-width: 0; display: flex; flex-direction: column; gap: 18px; }
+.nv-par { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.nv-carta { background: var(--hoja); border: 1px solid var(--linea-suave); border-radius: 18px; padding: 16px 18px; min-width: 0; }
+.nv-carta > .titulo { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.nv-carta > .titulo h2 { font-size: 16px; font-weight: 600; }
+.nv-carta > .titulo .sub { white-space: nowrap; }
+.nv-carta .tabla-env { margin: 0 -6px; }
+.nv-carta table thead th { background: transparent; }
+.nv-vacio { color: var(--tinta-2); font-size: 13px; padding: 6px 0; }
+.nv-pedidos { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
+.nv-pedido { border: 1px solid var(--linea); border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.nv-pedido.urge { border-color: var(--aviso); background: var(--aviso-fondo); }
+.nv-pedido .arriba { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.nv-reloj { font-family: "Barlow Semi Condensed", sans-serif; font-weight: 700; font-size: 22px; font-variant-numeric: tabular-nums; }
+.nv-pedido.urge .nv-reloj { color: var(--aviso); }
+.nv-pedido .acciones { display: flex; gap: 8px; }
+.nv-pedido .acciones .btn { flex: 1; justify-content: center; }
+.btn.alto { height: 40px; border-radius: 10px; }
+a.btn { text-decoration: none; }
+.nv-fila { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 0; border-top: 1px solid var(--linea-suave); }
+.nv-fila:first-child { border-top: 0; padding-top: 0; }
+.nv-fila { flex-wrap: wrap; }
+.nv-fila > div:first-child { min-width: 0; flex: 1 1 190px; }
+.nv-fila .acc { display: flex; gap: 6px; flex: none; }
+.nv-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.nv-chip { border-radius: 999px; padding: 4px 11px; font-size: 13px; font-weight: 500; background: var(--bien-fondo); color: var(--bien); }
+.nv-chip.aviso { background: var(--aviso-fondo); color: var(--aviso); }
+.nv-chip.grave { background: var(--grave-fondo); color: var(--grave); }
+.nv-chip.neutro { background: var(--hoja-2); color: var(--tinta-2); border: 1px solid var(--linea); }
+.nv-punto { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--bien); margin-right: 8px; }
+.nv-punto.aviso { background: var(--aviso); border-radius: 2px; }
+.nv-persona { padding: 8px 0; border-top: 1px solid var(--linea-suave); }
+.nv-persona:first-of-type { border-top: 0; padding-top: 0; }
+.nv-persona .n { font-weight: 600; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.nv-mensaje { background: var(--bosque); color: var(--sobre-bosque); border-radius: 18px; padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; }
+.nv-mensaje h2 { font-size: 16px; font-weight: 600; color: #fff; }
+.nv-mensaje p { margin: 0; font-size: 12.5px; color: var(--sobre-bosque-2); }
+.nv-mensaje textarea { width: 100%; min-height: 270px; border-radius: 12px; border: 0; padding: 12px 14px; font: inherit; font-size: 13px; line-height: 1.5; background: var(--hoja); color: var(--tinta); resize: vertical; }
+.nv-mensaje label { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #fff; font-weight: 500; }
+.nv-mensaje .btn { height: 44px; border-radius: 10px; justify-content: center; background: #4CC08C; border-color: #4CC08C; color: #10302A; }
+.nv-form { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
+.nv-form label { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; font-weight: 500; color: var(--tinta-2); flex: 1 1 140px; min-width: 0; }
+.nv-form label.largo { flex: 2 1 220px; }
+.nv-form input, .nv-form select { height: 42px; border: 1px solid var(--linea); border-radius: 10px; padding: 0 12px; background: var(--hoja); width: 100%; }
+.nv-form .btn { height: 42px; border-radius: 10px; padding: 0 20px; }
+tr.nv-elegible { cursor: pointer; }
+tr.nv-elegible:focus-visible { outline: none; }
+tr.nv-elegible:focus-visible td { background: var(--hoja-2); }
+tr.nv-elegida td, tr.nv-elegida:hover td { background: var(--bien-fondo); }
+a[href^="tel:"] { white-space: nowrap; }
+.nv-cajas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.nv-cajas > div { background: var(--hoja-2); border-radius: 12px; padding: 10px 12px; min-width: 0; }
+.nv-pasos { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; font-size: 13px; }
+.nv-pasos li { display: flex; gap: 10px; }
+.nv-pasos i { flex: none; width: 10px; height: 10px; border-radius: 50%; margin-top: 5px; background: var(--tinta-3); }
+.nv-pasos i.bien { background: var(--bien); }
+.nv-pasos i.aviso { background: var(--aviso); border-radius: 2px; }
+.nv-pasos i.grave { background: var(--grave); border-radius: 2px; }
+.nv-detalle { display: flex; flex-direction: column; gap: 12px; }
+.nv-detalle textarea { width: 100%; border: 1px solid var(--linea); border-radius: 10px; padding: 10px 12px; font: inherit; background: var(--hoja); color: var(--tinta); resize: vertical; }
+.nv-queja { background: var(--aviso-fondo); border-radius: 10px; padding: 8px 12px; font-size: 13px; }
+.nv-mas { margin-top: 18px; border-radius: 18px; overflow: hidden; }
+.nv-mas .franja { grid-template-columns: repeat(5, minmax(0, 1fr)); max-width: none; padding: 16px 20px; }
+@media (max-width: 900px) {
+  .nv-tiles, .nv-tiles.tres { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .nv-par, .nv-cajas { grid-template-columns: minmax(0, 1fr); }
+  .nv-mas .franja { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 0; }
+  .nv-dos > .lado { max-width: none; }
+}
+
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 </style>
 </head>
@@ -500,7 +627,7 @@ const SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFz
 try { localStorage.removeItem('mimotoya.consola.config'); } catch {}
 
 let sb = null;
-const estado = { perfil: null, pestana: 'conductores' };
+const estado = { perfil: null, pestana: 'vivo' };
 const raiz = document.getElementById('raiz');
 
 const TRAZOS = {
@@ -514,6 +641,11 @@ const TRAZOS = {
   luna: '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>',
   sol: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>',
   bajar: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>',
+  vivo: '<circle cx="12" cy="12" r="3"/><path d="M5.6 5.6a9 9 0 0 0 0 12.8M18.4 5.6a9 9 0 0 1 0 12.8"/>',
+  personas: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M17 5.5a3 3 0 0 1 0 6"/><path d="M18 14.5a5.500 5.500 0 0 1 3.500 5.500"/>',
+  lupa: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/>',
+  lista: '<path d="M4 6h16M4 12h16M4 18h10"/>',
+  barras: '<path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/>',
   motocarro: '<path d="M4 17h2m4 0h6"/><circle cx="7" cy="17" r="2"/><circle cx="18" cy="17" r="2"/><path d="M5 17V9a2 2 0 0 1 2-2h7l4 5v5"/><path d="M14 7v5h4"/>',
 };
 const ico = (n) => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${TRAZOS[n] ?? ''}</svg>`;
@@ -562,6 +694,7 @@ function textoError(e) {
   if (ml.includes('should be different')) return 'La contraseña nueva tiene que ser distinta a la anterior.';
   if (ml.includes('password should be at least')) return 'La contraseña debe tener al menos 8 caracteres.';
   if (m.includes('Failed to fetch')) return 'No hay conexión. Revisa el internet de este computador.';
+  if (/op_en_vivo|op_conductores_dia|op_buscar_servicio|op_guardar_queja|op_marcar_llamada/.test(m)) return 'Falta aplicar la migración 0085 en la base de datos (npx supabase db push --remote).';
   if (m.includes('op_actividad_conductores')) return 'Falta aplicar la migración 0082 en la base de datos (npx supabase db push --remote).';
   if (m.includes('op_pedidos')) return 'Falta aplicar la migración 0075 en la base de datos (npx supabase db push --remote).';
   if (m.includes('op_acumulado') && m.toLowerCase().includes('function')) return 'Falta aplicar la migración 0062 en la base de datos (npx supabase db push --remote).';
@@ -657,59 +790,55 @@ function pintarEntrada(modo = 'entrar', error = '', aviso = '') {
 // Armazón: banda de mando + franja del día + hoja de trabajo
 // ============================================================================
 const PESTANAS = [
-  { id: 'conductores', titulo: 'Conductores' },
-  { id: 'lista',       titulo: 'Lista oficial' },
-  { id: 'viajes',      titulo: 'En la calle' },
-  { id: 'pedidos',     titulo: 'Pedidos' },
-  { id: 'actividad',   titulo: 'Actividad' },
-  { id: 'caja',        titulo: 'Caja' },
-  { id: 'seguridad',   titulo: 'Seguridad' },
-  { id: 'municipios',  titulo: 'Pueblos y tarifas' },
+  { id: 'vivo',        titulo: 'En vivo',             ico: 'vivo' },
+  { id: 'hoy',         titulo: 'Conductores hoy',     ico: 'personas' },
+  { id: 'buscar',      titulo: 'Buscar un servicio',  ico: 'lupa' },
+  { sep: true },
+  { id: 'pedidos',     titulo: 'Pedidos',             ico: 'lista' },
+  { id: 'actividad',   titulo: 'Actividad',           ico: 'barras' },
+  { id: 'viajes',      titulo: 'Despacho de hoy',     ico: 'ruta' },
+  { id: 'conductores', titulo: 'Aprobar conductores', ico: 'revisar' },
+  { id: 'lista',       titulo: 'Lista oficial',       ico: 'lista' },
+  { id: 'caja',        titulo: 'Caja',                ico: 'caja' },
+  { id: 'seguridad',   titulo: 'Seguridad',           ico: 'escudo' },
+  { id: 'municipios',  titulo: 'Pueblos y tarifas',   ico: 'pin' },
 ];
 let metricas = {};
 /** Saldo de Twilio (Edge Function saldo_sms). Se pide junto con las métricas. */
 let saldoSms = null;
 let ultimaCarga = null;
 
+// Desde el 18-dic-2026 el menú va a la izquierda y las cifras del día viven
+// dentro de «En vivo»: así ninguna sección empieza media pantalla abajo.
 function armazon() {
   const m = metricas ?? {};
   const conteos = {
     conductores: m.conductores_pendientes ? { n: m.conductores_pendientes, urgente: true } : null,
-    viajes: m.viajes_en_curso ? { n: m.viajes_en_curso } : null,
+    vivo: m.viajes_en_curso ? { n: m.viajes_en_curso } : null,
     seguridad: m.sos_hoy ? { n: m.sos_hoy, urgente: true } : null,
   };
   const oscuro = temaEfectivo() === 'oscuro';
   return `
-  <header class="banda">
-    <div class="banda-arriba">
-      <div class="marca"><b>MiMoto<span>Ya</span></b><small>Central</small></div>
-      <nav class="nav" role="tablist" aria-label="Secciones">
-        ${PESTANAS.map((p) => `<button class="pestana" role="tab" data-p="${p.id}" aria-selected="${estado.pestana === p.id}">
-          ${esc(p.titulo)}${conteos[p.id] ? `<span class="conteo ${conteos[p.id].urgente ? 'urgente' : ''}">${conteos[p.id].n}</span>` : ''}
+  <div class="app">
+  <aside class="lateral">
+    <div class="marca"><b>MiMoto<span>Ya</span></b><small>Central</small></div>
+    <nav class="nav" role="tablist" aria-label="Secciones">
+      ${PESTANAS.map((p) => p.sep ? '<div class="nav-sep" role="presentation"></div>'
+        : `<button class="pestana" role="tab" data-p="${p.id}" aria-selected="${estado.pestana === p.id}">
+          ${ico(p.ico)}<span>${esc(p.titulo)}</span>${conteos[p.id] ? `<span class="conteo ${conteos[p.id].urgente ? 'urgente' : ''}">${conteos[p.id].n}</span>` : ''}
         </button>`).join('')}
-      </nav>
-      <div class="herramientas">
-        <span class="vivo" id="actualizado"><i></i>${DEMO ? 'Datos de ejemplo' : `Actualizado ${esc(haceCuanto(ultimaCarga))}`}</span>
-        <button class="boton-banda" id="refrescar" title="Actualizar ahora">${ico('refrescar')}<span class="txt">Actualizar</span></button>
+    </nav>
+    <div class="herramientas">
+      <span class="vivo" id="actualizado"><i></i>${DEMO ? 'Datos de ejemplo' : `Actualizado ${esc(haceCuanto(ultimaCarga))}`}</span>
+      <div class="fila">
+        <button class="boton-banda" id="refrescar" title="Actualizar ahora" aria-label="Actualizar ahora">${ico('refrescar')}</button>
         <button class="boton-banda" id="tema" title="${oscuro ? 'Pasar a modo claro' : 'Pasar a modo oscuro'}" aria-label="${oscuro ? 'Pasar a modo claro' : 'Pasar a modo oscuro'}">${ico(oscuro ? 'sol' : 'luna')}</button>
-        <button class="boton-banda" id="salir" title="Salir">${ico('salir')}<span class="txt">Salir</span></button>
+        <button class="boton-banda" id="salir" title="Salir" aria-label="Salir">${ico('salir')}</button>
       </div>
     </div>
-    <div class="franja" aria-label="Hoy en la operación">
-      ${dato('Por revisar', m.conductores_pendientes, 'conductores esperando aprobación', m.conductores_pendientes > 0 ? 'ojo' : '')}
-      ${dato('Conectados', m.conductores_disponibles, `de ${numero(m.conductores_verificados)} aprobados`, '', true)}
-      ${dato('En la calle', m.viajes_en_curso, 'viajes en este momento')}
-      ${datoPlata('Hoy', m.recaudo_hoy, plural(m.viajes_hoy, 'viaje terminado', 'viajes terminados'))}
-      ${dato('Alertas SOS', m.sos_hoy, m.sos_hoy > 0 ? 'hoy, revisar en Seguridad' : 'hoy, ninguna', m.sos_hoy > 0 ? 'rojo' : '')}
-      ${dato('Sin conductor', m.sin_conductor_hoy, 'pedidos que nadie tomó hoy', m.sin_conductor_hoy > 0 ? 'ojo' : '')}
-      ${dato('Usuarios', m.usuarios,
-        [m.usuarios_hoy != null ? `${plural(m.usuarios_hoy, 'nuevo', 'nuevos')} hoy` : 'registrados',
-         m.codigos_hora != null ? `${numero(m.codigos_hora)} de ${numero(m.limite_sms_hora)} códigos/hora` : ''].filter(Boolean).join(' · '),
-        m.codigos_hora == null ? '' : m.codigos_hora >= m.limite_sms_hora * 0.8 ? 'rojo' : m.codigos_hora >= m.limite_sms_hora * 0.5 ? 'ojo' : '')}
-      ${datoSaldo(saldoSms)}
-    </div>
-  </header>
-  <main id="hoja"><div class="cargando">Cargando…</div></main>`;
+  </aside>
+  <div class="contenido"><main id="hoja"><div class="cargando">Cargando…</div></main></div>
+  </div>`;
 }
 
 function dato(que, valor, detalle, tono = '') {
@@ -1984,9 +2113,398 @@ async function hojaMunicipios() {
 }
 
 // ============================================================================
+// Central nueva (0085, 18-dic-2026)
+//
+// Tres pantallas pensadas para no bajar: En vivo (inicio), Conductores hoy
+// (quién va bien y quién no, con el mensaje para WhatsApp) y Buscar un
+// servicio (para las quejas). Las demás secciones siguen como estaban.
+// ============================================================================
+const mv = (n) => (n ? `M${String(n).padStart(2, '0')}` : '');
+const relojTxt = (s) => `${Math.floor(Math.max(0, s) / 60)}:${String(Math.max(0, s) % 60).padStart(2, '0')}`;
+const minDesde = (iso) => (iso ? Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000)) : null);
+const telEnlace = (t, texto) => (t ? `<a href="tel:${esc(t)}">${esc(texto ?? telefonoLegible(t))}</a>` : '');
+const corto = (nombre) => String(nombre ?? '').trim().split(/\s+/).slice(0, 2).join(' ');
+
+// --- En vivo ----------------------------------------------------------------
+let ultimoVivo = null;
+
+function vivoBuscando(d) {
+  const lista = d.buscando ?? [];
+  if (!lista.length) return '<div class="nv-vacio">Nadie está esperando conductor en este momento.</div>';
+  return `<div class="nv-pedidos">${lista.map((p) => {
+    const urge = p.segundos >= 60 || p.intento >= 3;
+    const o = p.oferta;
+    return `<article class="nv-pedido ${urge ? 'urge' : ''}">
+      <div class="arriba"><span class="nombre">${esc(p.pasajero ?? 'Sin nombre')}</span><span class="nv-reloj" title="Tiempo esperando">${relojTxt(p.segundos)}</span></div>
+      <div class="sub">${p.referencia ? esc(p.referencia) + ' → ' : 'Va para '}${esc(p.destino ?? 'un punto del mapa')} · ${pesos(p.precio)}</div>
+      <div><span class="nv-chip ${urge ? 'aviso' : 'neutro'}">Intento ${numero(Math.max(1, p.intento))} de ${numero(d.intentos_max ?? 6)}</span>
+        <span class="sub" style="margin-left:6px">${o ? `Ofrecido a ${esc([mv(o.movil), corto(o.nombre)].filter(Boolean).join(' '))}${o.distancia_m != null ? `, a ${numero(o.distancia_m)} m` : ''}` : 'Buscando a quién ofrecerlo'}</span></div>
+      <div class="acciones">${p.telefono ? `<a class="btn alto ${urge ? 'fuerte' : ''}" href="tel:${esc(p.telefono)}">Llamar · ${esc(telefonoLegible(p.telefono))}</a>` : ''}</div>
+    </article>`;
+  }).join('')}</div>`;
+}
+
+function vivoEnViaje(d) {
+  const lista = d.en_viaje ?? [];
+  if (!lista.length) return '<div class="nv-vacio">No hay viajes en este momento.</div>';
+  return `<div class="tabla-env"><table>
+    <thead><tr><th>Hora</th><th>Pasajero</th><th>Conductor</th><th>Destino</th><th>Estado</th></tr></thead>
+    <tbody>${lista.map((v) => {
+      const estadoHtml = v.estado === 'en_curso'
+        ? `<span class="estado bien">En camino · ${numero(minDesde(v.inicio_at))} min</span>`
+        : v.llegada_at ? `<span class="estado aviso">Esperando al pasajero · ${numero(minDesde(v.llegada_at))} min</span>`
+        : `<span class="estado neutro">Va por el pasajero · ${numero(minDesde(v.at))} min</span>`;
+      return `<tr>
+        <td class="sub" style="white-space:nowrap">${esc(hora(v.at))}</td>
+        <td><div class="nombre">${esc(v.pasajero ?? 'Sin nombre')}</div><div class="sub">${telEnlace(v.telefono)}</div></td>
+        <td><div class="nombre">${esc([mv(v.movil), corto(v.conductor)].filter(Boolean).join(' '))}</div><div class="sub">${telEnlace(v.conductor_telefono)}</div></td>
+        <td>${esc(v.destino ?? 'Punto en el mapa')}</td>
+        <td>${v.sos > 0 ? '<span class="estado sos">SOS</span> ' : ''}${estadoHtml}</td></tr>`;
+    }).join('')}</tbody></table></div>`;
+}
+
+function vivoSinConductor(d) {
+  const lista = d.sin_conductor ?? [];
+  if (!lista.length) return '<div class="nv-vacio">Hoy nadie se ha quedado sin conductor.</div>';
+  // Primero los que todavía no se han llamado ni consiguieron viaje después.
+  const orden = [...lista].sort((a, b) => ((a.llamado || a.resuelto) - (b.llamado || b.resuelto)) || (a.at < b.at ? 1 : -1));
+  return orden.slice(0, 6).map((p) => `<div class="nv-fila">
+      <div><div class="nombre">${esc(p.pasajero ?? 'Sin nombre')}</div>
+        <div class="sub">${esc(hora(p.at))} · a ${esc(p.destino ?? 'un punto del mapa')} · ${telEnlace(p.telefono)}</div></div>
+      <div class="acc">${p.resuelto ? '<span class="sub" style="color:var(--bien);font-weight:600">Después consiguió viaje</span>'
+        : p.llamado ? `<button class="btn" data-llamado="${esc(p.solicitud_id)}" data-valor="0" title="Quitar la marca">Ya se le llamó ✓</button>`
+        : `${p.telefono ? `<a class="btn" href="tel:${esc(p.telefono)}">Llamar</a>` : ''}<button class="btn" data-llamado="${esc(p.solicitud_id)}" data-valor="1">Ya lo llamé</button>`}</div>
+    </div>`).join('')
+    + (orden.length > 6 ? `<div class="nv-fila"><button class="btn" data-ir-a="pedidos">Ver los ${numero(orden.length)}</button></div>` : '');
+}
+
+function vivoDisponibles(d) {
+  const lista = d.disponibles ?? [];
+  if (!lista.length) return '<div class="nv-vacio">Ningún conductor está en Disponible.</div>';
+  const limite = (d.min_para_sacar ?? 15) * 60;
+  return `<div class="nv-chips">${lista.map((c) => {
+    const quien = [mv(c.movil), corto(c.nombre).split(' ')[0]].filter(Boolean).join(' ');
+    const s = c.seg_sin_ubicacion;
+    if (c.en_viaje) return `<span class="nv-chip neutro">${esc(quien)} · en viaje</span>`;
+    if (s == null || s > 180) {
+      return `<span class="nv-chip ${s == null || s > limite * 0.6 ? 'grave' : 'aviso'}" title="${esc(telefonoLegible(c.telefono))}">${esc(quien)} · sin ubicación ${s == null ? '' : numero(Math.round(s / 60)) + ' min'}</span>`;
+    }
+    return `<span class="nv-chip" title="${esc(telefonoLegible(c.telefono))}">${esc(quien)}</span>`;
+  }).join('')}</div>
+  <p class="sub" style="margin:10px 0 0">En amarillo o rojo: llevan minutos sin enviar ubicación. A los ${numero(d.min_para_sacar ?? 15)} minutos el sistema los saca.</p>`;
+}
+
+async function hojaVivo() {
+  const d = await rpc('op_en_vivo');
+  ultimoVivo = d;
+  const m = metricas ?? {};
+  const disp = d.disponibles ?? [];
+  const sinUbic = disp.filter((c) => !c.en_viaje && (c.seg_sin_ubicacion == null || c.seg_sin_ubicacion > 180)).length;
+  const porLlamar = (d.sin_conductor ?? []).filter((p) => !p.llamado && !p.resuelto).length;
+  const h = d.hoy ?? {};
+  const ahora = new Date().toLocaleString('es-CO', { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit', timeZone: 'America/Bogota' });
+  return `<div class="cabeza"><div class="crece"><h1>En vivo</h1>
+      <p>${esc(ahora.charAt(0).toUpperCase() + ahora.slice(1))} · se actualiza solo cada 10 segundos.</p></div></div>
+    <section class="nv-tiles" aria-label="Resumen del momento">
+      <div class="nv-tile ${(d.buscando ?? []).length ? 'aviso' : ''}"><div class="que">Buscando conductor</div><div class="cuanto cifra-fuente">${numero((d.buscando ?? []).length)}</div><div class="detalle">ahora mismo</div></div>
+      <div class="nv-tile"><div class="que">En viaje</div><div class="cuanto cifra-fuente">${numero((d.en_viaje ?? []).length)}</div><div class="detalle">con pasajero o yendo por él</div></div>
+      <div class="nv-tile bien"><div class="que">Conductores disponibles</div><div class="cuanto cifra-fuente">${numero(disp.length)}</div><div class="detalle">${sinUbic ? `${plural(sinUbic, 'lleva', 'llevan')} minutos sin ubicación` : 'todos con ubicación reciente'}</div></div>
+      <div class="nv-tile"><div class="que">Hoy</div><div class="cuanto cifra-fuente">${numero(h.hechos)} <small>de ${plural(h.pedidos, 'pedido', 'pedidos')}</small></div><div class="detalle ${h.sin_conductor ? 'grave' : ''}">${h.sin_conductor ? `${plural(h.sin_conductor, 'se quedó', 'se quedaron')} sin conductor` : 'ninguno se quedó sin conductor'}</div></div>
+    </section>
+    <div class="nv-dos">
+      <div class="ancho">
+        <section class="nv-carta"><div class="titulo"><h2>Buscando conductor</h2><span class="sub">El que más lleva esperando, primero</span></div>${vivoBuscando(d)}</section>
+        <section class="nv-carta"><div class="titulo"><h2>En viaje</h2><button class="btn" data-ir-a="pedidos">Ver los pedidos de hoy</button></div>${vivoEnViaje(d)}</section>
+      </div>
+      <div class="lado">
+        <section class="nv-carta"><div class="titulo"><h2>Se quedaron sin conductor</h2>${porLlamar ? `<span class="nv-chip grave">${plural(porLlamar, 'por llamar', 'por llamar')}</span>` : ''}</div>${vivoSinConductor(d)}</section>
+        <section class="nv-carta"><div class="titulo"><h2>Conductores disponibles</h2><button class="btn" data-ir-a="hoy">Cómo van hoy</button></div>${vivoDisponibles(d)}</section>
+      </div>
+    </div>
+    <div class="banda nv-mas" aria-label="Más del día"><div class="franja">
+      ${dato('Por revisar', m.conductores_pendientes, 'conductores esperando aprobación', m.conductores_pendientes > 0 ? 'ojo' : '')}
+      ${datoPlata('Recaudo de hoy', m.recaudo_hoy, plural(m.viajes_hoy, 'viaje terminado', 'viajes terminados'))}
+      ${dato('Alertas SOS', m.sos_hoy, m.sos_hoy > 0 ? 'hoy, revisar en Seguridad' : 'hoy, ninguna', m.sos_hoy > 0 ? 'rojo' : '')}
+      ${dato('Usuarios', m.usuarios, m.usuarios_hoy != null ? `${plural(m.usuarios_hoy, 'nuevo', 'nuevos')} hoy` : 'registrados')}
+      ${datoSaldo(saldoSms)}
+    </div></div>`;
+}
+
+// --- Conductores hoy --------------------------------------------------------
+const hoyVista = { rango: 'hoy', nombrar: false };
+let ultimoDia = null;
+const RANGOS_DIA = [['hoy', 1, 0, 'Hoy', 'hoy'], ['ayer', 1, 1, 'Ayer', 'ayer'], ['7d', 7, 0, 'Últimos 7 días', 'esta semana']];
+// Versiones de Android anteriores a la 1.0.3: no envían ubicación con la pantalla bloqueada.
+const BASES_VIEJAS = ['af5e1d4e', '3805f897', '9b4313ad'];
+const GRUPO_DIA = {
+  bien:       ['bien',   'Bien'],
+  normal:     ['neutro', 'Normal'],
+  no_toma:    ['aviso',  'No toma viajes'],
+  queja:      ['aviso',  'Aceptó y no recogió'],
+  desconecta: ['grave',  'Se desconecta'],
+  actualizar: ['grave',  'Sin actualizar la app'],
+};
+
+/**
+ * Cómo va un conductor en el periodo. Las reglas son sencillas a propósito,
+ * para poder explicárselas a él:
+ *   · Sin actualizar: Android con una versión anterior a la 1.0.3.
+ *   · Se desconecta: el sistema lo sacó 3 veces o más por día.
+ *   · No toma viajes: le llegaron 3 ofertas o más y aceptó menos de 1 de cada 4.
+ *   · Aceptó y no recogió: tomó un viaje y nunca marcó que llegó, o tiene queja.
+ *   · Bien: hizo al menos un viaje y aceptó la mitad o más de lo que le llegó.
+ */
+function clasificarDia(c, dias) {
+  const sinActualizar = c.plataforma === 'android' && BASES_VIEJAS.some((b) => String(c.version_base ?? '').startsWith(b));
+  const seDesconecta = c.sacado >= 3 * dias;
+  const noToma = c.ofertas >= 3 && c.aceptadas / c.ofertas < 0.25;
+  const conQueja = c.no_recogio > 0 || c.quejas > 0;
+  const grupo = sinActualizar ? 'actualizar' : seDesconecta ? 'desconecta' : noToma ? 'no_toma' : conQueja ? 'queja'
+    : (c.viajes >= 1 && c.aceptadas * 2 >= c.ofertas) ? 'bien' : 'normal';
+  const motivos = [];
+  if (sinActualizar) motivos.push('Tiene una versión vieja: debe actualizar en la Play Store');
+  if (c.sacado) motivos.push(`El sistema lo sacó ${plural(c.sacado, 'vez', 'veces')}`);
+  if (c.ofertas) motivos.push(`aceptó ${numero(c.aceptadas)} de ${plural(c.ofertas, 'oferta', 'ofertas')}`);
+  if (c.no_recogio) motivos.push(`aceptó ${plural(c.no_recogio, 'viaje', 'viajes')} y no llegó`);
+  if (c.quejas) motivos.push(plural(c.quejas, 'queja', 'quejas'));
+  if (c.min_sin_ubicacion >= 30) motivos.push(`${minutosLegibles(c.min_sin_ubicacion)} sin ubicación`);
+  return { ...c, grupo, motivos };
+}
+
+function mensajeDelDia(lista, cuando, fecha) {
+  const quien = (c) => [mv(c.movil), corto(c.nombre)].filter(Boolean).join(' ');
+  const moviles = (g) => lista.filter((c) => c.grupo === g).map((c) => mv(c.movil) || corto(c.nombre)).join(', ');
+  const bien = lista.filter((c) => c.grupo === 'bien');
+  const lineas = [`*MiMotoYa · ${fecha}*`, ''];
+  if (bien.length) {
+    lineas.push(`*Van muy bien ${cuando}:*`);
+    bien.forEach((c) => lineas.push(`${quien(c)} · ${plural(c.viajes, 'viaje', 'viajes')}`));
+    lineas.push('');
+  }
+  if (hoyVista.nombrar) {
+    const partes = [];
+    if (moviles('no_toma')) partes.push(`Les llegaron viajes y no los tomaron: ${moviles('no_toma')}.`);
+    if (moviles('queja')) partes.push(`Aceptaron un viaje y no recogieron al pasajero: ${moviles('queja')}.`);
+    if (moviles('desconecta')) partes.push(`La app se les está desconectando: ${moviles('desconecta')}. Pasen por la central para revisarles el celular.`);
+    if (moviles('actualizar')) partes.push(`Tienen la app sin actualizar: ${moviles('actualizar')}. Actualicen en la Play Store.`);
+    if (partes.length) lineas.push('*Para mejorar:*', ...partes);
+  } else {
+    lineas.push('*Recordatorio para todos:*', 'Mantengan la app abierta de fondo, el celular con datos, y acepten los viajes que les lleguen. Si la app se les desconecta, pasen por la central.');
+  }
+  return lineas.join('\n').trim();
+}
+
+function diaHTML(d) {
+  const [, , , titulo, cuando] = RANGOS_DIA.find(([k]) => k === hoyVista.rango) ?? RANGOS_DIA[0];
+  const lista = (d.conductores ?? []).map((c) => clasificarDia(c, d.dias ?? 1));
+  const de = (...g) => lista.filter((c) => g.includes(c.grupo));
+  const bien = de('bien'); const noToman = de('no_toma', 'queja'); const conexion = de('desconecta', 'actualizar');
+  const atencion = [...conexion, ...noToman];
+  const fecha = hoyVista.rango === '7d' ? 'últimos 7 días'
+    : new Date((hoyVista.rango === 'ayer' ? sumarDias(hoyCo(), -1) : hoyCo()) + 'T12:00:00Z').toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
+  const cabeza = `<div class="cabeza"><div class="crece"><h1>Conductores ${esc(titulo.toLowerCase())}</h1>
+      <p>${esc(fecha.charAt(0).toUpperCase() + fecha.slice(1))} · ${plural(lista.length, 'conductor se conectó o recibió ofertas', 'conductores se conectaron o recibieron ofertas')}.</p></div>
+    <div class="segmentos" role="group" aria-label="Periodo">${RANGOS_DIA.map(([k, , , t]) => `<button data-drango="${k}" aria-pressed="${hoyVista.rango === k}">${t}</button>`).join('')}</div></div>`;
+  if (!lista.length) return cabeza + `<div class="marco">${vacio('motocarro', 'Nadie se ha conectado en este periodo', 'Cuando un conductor se ponga en Disponible, aparece aquí.')}</div>`;
+  const persona = (c) => `<div class="nv-persona"><div class="n">${esc([mv(c.movil), c.nombre].filter(Boolean).join(' '))}${c.grupo !== 'bien' ? `<span class="nv-chip ${GRUPO_DIA[c.grupo][0]}">${GRUPO_DIA[c.grupo][1]}</span>` : ''}</div>
+      <div class="sub">${c.grupo === 'bien' ? `${plural(c.viajes, 'viaje', 'viajes')} · ` : ''}${esc(c.motivos.join(' · ') || 'Sin ofertas en el periodo')}${c.telefono ? ` · ${telEnlace(c.telefono)}` : ''}</div></div>`;
+  return cabeza + `
+    <section class="nv-tiles tres" aria-label="Resumen">
+      <div class="nv-tile f-bien bien"><div class="que">Van bien</div><div class="cuanto cifra-fuente">${numero(bien.length)}</div><div class="detalle">Hicieron viajes y aceptaron lo que les llegó</div></div>
+      <div class="nv-tile f-aviso aviso"><div class="que">No toman viajes</div><div class="cuanto cifra-fuente">${numero(noToman.length)}</div><div class="detalle">Les llegan ofertas y las dejan vencer</div></div>
+      <div class="nv-tile f-grave grave"><div class="que">Con problemas de conexión</div><div class="cuanto cifra-fuente">${numero(conexion.length)}</div><div class="detalle">El sistema los saca o tienen la app vieja</div></div>
+    </section>
+    <div class="nv-dos">
+      <div class="ancho"><div class="nv-par">
+        <section class="nv-carta"><div class="titulo"><h2><span class="nv-punto"></span>Van bien</h2></div>${bien.length ? bien.map(persona).join('') : `<div class="nv-vacio">Todavía nadie cumple las dos condiciones ${esc(cuando)}.</div>`}</section>
+        <section class="nv-carta"><div class="titulo"><h2><span class="nv-punto aviso"></span>Necesitan atención</h2></div>${atencion.length ? atencion.map(persona).join('') : '<div class="nv-vacio">Nadie para llamar la atención.</div>'}</section>
+      </div></div>
+      <div class="lado"><section class="nv-mensaje">
+        <h2>Mensaje para los conductores</h2>
+        <p>Se arma solo con los datos de esta pantalla. Puede cambiarlo antes de copiarlo.</p>
+        <textarea id="mensaje-dia" aria-label="Mensaje para WhatsApp">${esc(mensajeDelDia(lista, cuando, fecha))}</textarea>
+        <label><input type="checkbox" id="mensaje-nombrar" ${hoyVista.nombrar ? 'checked' : ''}> Nombrar a los que deben mejorar</label>
+        <button class="btn" id="mensaje-copiar" type="button">Copiar para WhatsApp</button>
+      </section></div>
+    </div>
+    <section class="nv-carta" style="margin-top:18px"><div class="titulo"><h2>Todos los conductores</h2><span class="sub">Ordenados por viajes</span></div>
+      <div class="tabla-env"><table>
+        <thead><tr><th>Conductor</th><th class="num">Conectado</th><th class="num">Viajes</th><th class="num">Ofertas aceptadas</th><th class="num">Sin ubicación</th><th class="num">Lo sacó el sistema</th><th>Cómo va</th></tr></thead>
+        <tbody>${lista.map((c) => `<tr>
+          <td><div class="nombre">${esc([mv(c.movil), c.nombre].filter(Boolean).join(' '))}</div><div class="sub">${telEnlace(c.telefono)}</div></td>
+          <td class="num">${minutosLegibles(c.min_disponible)}</td>
+          <td class="num">${numero(c.viajes)}</td>
+          <td class="num">${c.ofertas ? `${numero(c.aceptadas)} de ${numero(c.ofertas)}` : '—'}</td>
+          <td class="num">${c.min_sin_ubicacion ? minutosLegibles(c.min_sin_ubicacion) : '—'}</td>
+          <td class="num">${c.sacado ? numero(c.sacado) : '—'}</td>
+          <td><span class="estado ${GRUPO_DIA[c.grupo][0]}">${GRUPO_DIA[c.grupo][1]}</span></td></tr>`).join('')}</tbody></table></div></section>
+    <p class="sub" style="margin:14px 2px 0"><b>Cómo se decide.</b> Bien: hizo al menos un viaje y aceptó la mitad o más de las ofertas. No toma viajes: le llegaron 3 ofertas o más y aceptó menos de una de cada cuatro. Se desconecta: el sistema lo sacó 3 veces o más en el día. «Sin ubicación» se mide desde el 15 de diciembre.</p>`;
+}
+
+async function hojaHoy() {
+  const [, dias, atras] = RANGOS_DIA.find(([k]) => k === hoyVista.rango) ?? RANGOS_DIA[0];
+  const d = await rpc('op_conductores_dia', { p_dias: dias, p_atras: atras });
+  ultimoDia = d;
+  return diaHTML(d);
+}
+
+// --- Buscar un servicio -----------------------------------------------------
+const buscarVista = { texto: '', dia: '', hora: '', movil: '', elegido: null, aviso: '' };
+let ultimaBusqueda = null;
+const RESULTADO_SERVICIO = {
+  hecho:              ['bien',   'Viaje hecho'],
+  en_curso:           ['neutro', 'En curso'],
+  buscando:           ['neutro', 'Buscando conductor'],
+  no_recogieron:      ['grave',  'No lo recogieron'],
+  cancelado_en_sitio: ['aviso',  'Cancelado en el sitio'],
+  cancelo_pasajero:   ['aviso',  'Canceló sin conductor'],
+  sin_conductor:      ['grave',  'Nadie lo tomó'],
+  otro:               ['neutro', 'Otro'],
+};
+const PASO_OFERTA = { aceptada: 'aceptó', rechazada: 'rechazó', vencida: 'no respondió', anulada: 'se anuló', pendiente: 'esperando respuesta' };
+const diaYHora = (iso) => `${nombreDia(fechaCo(iso))} · ${hora(iso)}`;
+
+function detalleServicio(s) {
+  const [tono, texto] = RESULTADO_SERVICIO[s.resultado] ?? RESULTADO_SERVICIO.otro;
+  const c = s.conductor;
+  const pasos = [`<li><i></i><span><b>${esc(hora(s.at))}</b> · pidió el servicio</span></li>`];
+  (s.ofertas ?? []).forEach((o) => pasos.push(`<li><i class="${o.resultado === 'aceptada' ? 'bien' : o.resultado === 'vencida' ? 'aviso' : ''}"></i><span><b>${esc(hora(o.at))}</b> · se le ofreció a ${esc([mv(o.movil), corto(o.nombre)].filter(Boolean).join(' '))}${o.distancia_m != null ? ` (a ${numero(o.distancia_m)} m)` : ''}: ${esc(PASO_OFERTA[o.resultado] ?? o.resultado)}</span></li>`));
+  if (c) {
+    pasos.push(s.llegada_at ? `<li><i class="bien"></i><span><b>${esc(hora(s.llegada_at))}</b> · el conductor marcó que llegó</span></li>`
+      : s.inicio_at ? '' : '<li><i class="aviso"></i><span>El conductor nunca marcó «Llegué»</span></li>');
+    if (s.inicio_at) pasos.push(`<li><i class="bien"></i><span><b>${esc(hora(s.inicio_at))}</b> · inició el viaje</span></li>`);
+    if (s.fin_at) pasos.push(`<li><i class="bien"></i><span><b>${esc(hora(s.fin_at))}</b> · terminó el viaje${s.lejos_destino_m > 300 ? `, a ${numero(s.lejos_destino_m)} m del destino` : ''}</span></li>`);
+  }
+  if (['no_recogieron', 'cancelado_en_sitio', 'cancelo_pasajero'].includes(s.resultado)) {
+    pasos.push(`<li><i class="grave"></i><span>El pasajero canceló${s.motivo ? `. Motivo que escogió: «${esc(MOTIVO_CANCELACION[s.motivo] ?? s.motivo)}»` : ''}</span></li>`);
+  }
+  if (s.resultado === 'sin_conductor') pasos.push('<li><i class="grave"></i><span>Nadie lo tomó</span></li>');
+  return `<section class="nv-carta nv-detalle" aria-label="Detalle del servicio">
+    <div class="titulo" style="margin:0"><h2>${esc(diaYHora(s.at))}</h2><span class="estado ${tono}">${esc(texto)}</span></div>
+    <div class="nv-cajas">
+      <div><div class="sub">Pasajero</div><div class="nombre">${esc(s.pasajero ?? 'Sin nombre')}</div><div>${telEnlace(s.telefono)}</div></div>
+      <div><div class="sub">Lo tomó</div>${c ? `<div class="nombre">${esc([mv(c.movil), c.nombre].filter(Boolean).join(' '))}</div><div>${telEnlace(c.telefono)}${c.placa ? ` · ${esc(String(c.placa).toUpperCase())}` : ''}</div>` : '<div class="nombre">Nadie</div>'}</div>
+    </div>
+    <div class="sub">Destino: <b style="color:var(--tinta)">${esc(s.destino ?? 'un punto del mapa')}</b> · ${pesos(s.precio)}${s.metodo_pago ? ` · ${esc(s.metodo_pago)}` : ''}${s.referencia ? `<br>Referencia para recogerlo: ${esc(s.referencia)}` : ''}</div>
+    <ol class="nv-pasos">${pasos.join('')}</ol>
+    ${(s.quejas ?? []).map((q) => `<div class="nv-queja"><b>Queja</b> · ${esc(diaYHora(q.at))}${q.operador ? ` · ${esc(q.operador)}` : ''}<br>${esc(q.texto)}</div>`).join('')}
+    <label class="sub" style="display:flex;flex-direction:column;gap:4px;font-weight:500">Anotar una queja
+      <textarea id="queja-texto" rows="3" placeholder="Qué dijo la persona que llamó"></textarea></label>
+    <div style="display:flex;flex-wrap:wrap;gap:8px">
+      <button class="btn alto fuerte" id="queja-guardar" data-solicitud="${esc(s.solicitud_id)}" type="button">Guardar queja</button>
+      ${c?.telefono ? `<a class="btn alto" href="tel:${esc(c.telefono)}">Llamar al conductor</a>` : ''}
+    </div>
+    ${buscarVista.aviso ? `<div class="sub" style="color:var(--bien);font-weight:600">${esc(buscarVista.aviso)}</div>` : ''}
+  </section>`;
+}
+
+function buscarHTML(d) {
+  const lista = d.servicios ?? [];
+  const elegido = lista.find((s) => s.solicitud_id === buscarVista.elegido) ?? null;
+  const horas = Array.from({ length: 18 }, (_, i) => i + 5);
+  const rango = buscarVista.dia
+    ? `entre el ${nombreDia(sumarDias(buscarVista.dia, -1))} y el ${nombreDia(sumarDias(buscarVista.dia, 1))}`
+    : 'en los últimos 14 días';
+  return `<div class="cabeza"><div class="crece"><h1>Buscar un servicio</h1>
+      <p>Cuando alguien llama a quejarse: busque con lo que la persona recuerde y vea quién tomó el servicio.</p></div></div>
+    <form class="nv-carta nv-form" id="buscar-form" style="margin-bottom:18px">
+      <label class="largo">Celular o nombre del pasajero<input type="search" id="b-texto" value="${esc(buscarVista.texto)}" placeholder="Ej.: 312 784 o Sebastián"></label>
+      <label>Día<input type="date" id="b-dia" value="${esc(buscarVista.dia)}" max="${hoyCo()}"></label>
+      <label>Hora aproximada<select id="b-hora"><option value="">Cualquiera</option>${horas.map((x) => `<option value="${x}" ${String(buscarVista.hora) === String(x) ? 'selected' : ''}>${horaTxt(x)}</option>`).join('')}</select></label>
+      <label>Móvil<input type="number" id="b-movil" min="1" max="999" value="${esc(buscarVista.movil)}" placeholder="Cualquiera"></label>
+      <button class="btn fuerte" type="submit">Buscar</button>
+    </form>
+    <div class="nv-dos">
+      <div class="ancho"><section class="nv-carta">
+        <div class="titulo"><h2>${plural(lista.length, 'servicio', 'servicios')} ${esc(rango)}</h2>${buscarVista.dia ? '<span class="sub">Se amplía un día a cada lado</span>' : ''}</div>
+        ${lista.length ? `<div class="tabla-env"><table>
+          <thead><tr><th>Cuándo</th><th>Pasajero</th><th>Lo tomó</th><th>Destino</th><th>Cómo terminó</th></tr></thead>
+          <tbody>${lista.map((s) => {
+            const [tono, texto] = RESULTADO_SERVICIO[s.resultado] ?? RESULTADO_SERVICIO.otro;
+            return `<tr class="nv-elegible ${s.solicitud_id === buscarVista.elegido ? 'nv-elegida' : ''}" data-servicio="${esc(s.solicitud_id)}" tabindex="0">
+              <td style="white-space:nowrap">${esc(diaYHora(s.at))}</td>
+              <td><div class="nombre">${esc(s.pasajero ?? 'Sin nombre')}</div><div class="sub" style="white-space:nowrap">${esc(telefonoLegible(s.telefono))}</div></td>
+              <td>${s.conductor ? esc([mv(s.conductor.movil), corto(s.conductor.nombre)].filter(Boolean).join(' ')) : '<span class="sub">Nadie</span>'}</td>
+              <td>${esc(s.destino ?? 'Punto en el mapa')}</td>
+              <td><span class="estado ${tono}">${esc(texto)}</span>${(s.quejas ?? []).length ? ` <span class="nv-chip aviso">${plural(s.quejas.length, 'queja', 'quejas')}</span>` : ''}</td></tr>`;
+          }).join('')}</tbody></table></div>
+          <p class="sub" style="margin:10px 0 0">«No lo recogieron»: un conductor aceptó, nunca marcó que llegó y el pasajero terminó cancelando. Toque una fila para ver el detalle.</p>`
+          : vacio('motocarro', 'No hay servicios con esos datos', 'Pruebe con menos datos: solo el día, o solo parte del celular.')}
+      </section></div>
+      <div class="lado">${elegido ? detalleServicio(elegido)
+        : '<section class="nv-carta"><div class="nv-vacio">Toque un servicio de la lista para ver quién lo tomó y qué pasó, paso a paso.</div></section>'}</div>
+    </div>`;
+}
+
+async function hojaBuscar() {
+  const d = await rpc('op_buscar_servicio', {
+    p_texto: buscarVista.texto || null,
+    p_dia: buscarVista.dia || null,
+    p_hora: buscarVista.hora === '' ? null : Number(buscarVista.hora),
+    p_movil: buscarVista.movil === '' ? null : Number(buscarVista.movil),
+  });
+  ultimaBusqueda = d;
+  const lista = d.servicios ?? [];
+  if (!lista.some((s) => s.solicitud_id === buscarVista.elegido)) buscarVista.elegido = lista.length === 1 ? lista[0].solicitud_id : null;
+  return buscarHTML(d);
+}
+
+function conectarNuevas() {
+  document.querySelectorAll('[data-ir-a]').forEach((b) => b.onclick = () => irA(b.dataset.irA));
+  document.querySelectorAll('[data-llamado]').forEach((b) => b.onclick = async () => {
+    b.disabled = true;
+    try { await rpc('op_marcar_llamada', { p_solicitud_id: b.dataset.llamado, p_llamado: b.dataset.valor === '1' }); } catch (e) { alert(textoError(e)); }
+    pintarHoja();
+  });
+  document.querySelectorAll('[data-drango]').forEach((b) => b.onclick = () => { hoyVista.rango = b.dataset.drango; pintarHoja(); });
+  const nombrar = document.getElementById('mensaje-nombrar');
+  if (nombrar) nombrar.onchange = () => {
+    hoyVista.nombrar = nombrar.checked;
+    if (ultimoDia) { document.getElementById('hoja').innerHTML = diaHTML(ultimoDia); conectarHoja(); }
+  };
+  const copiar = document.getElementById('mensaje-copiar');
+  if (copiar) copiar.onclick = async () => {
+    const area = document.getElementById('mensaje-dia');
+    try { await navigator.clipboard.writeText(area.value); }
+    catch { area.select(); document.execCommand('copy'); }
+    copiar.textContent = 'Copiado ✓';
+    setTimeout(() => { copiar.textContent = 'Copiar para WhatsApp'; }, 2500);
+  };
+  const form = document.getElementById('buscar-form');
+  if (form) form.onsubmit = (ev) => {
+    ev.preventDefault();
+    buscarVista.texto = document.getElementById('b-texto').value.trim();
+    buscarVista.dia = document.getElementById('b-dia').value;
+    buscarVista.hora = document.getElementById('b-hora').value;
+    buscarVista.movil = document.getElementById('b-movil').value;
+    buscarVista.elegido = null; buscarVista.aviso = '';
+    pintarHoja();
+  };
+  const elegir = (tr) => {
+    buscarVista.elegido = tr.dataset.servicio; buscarVista.aviso = '';
+    if (ultimaBusqueda) { document.getElementById('hoja').innerHTML = buscarHTML(ultimaBusqueda); conectarHoja(); }
+  };
+  document.querySelectorAll('tr[data-servicio]').forEach((tr) => {
+    tr.onclick = () => elegir(tr);
+    tr.onkeydown = (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); elegir(tr); } };
+  });
+  const guardar = document.getElementById('queja-guardar');
+  if (guardar) guardar.onclick = async () => {
+    const texto = document.getElementById('queja-texto').value.trim();
+    if (texto.length < 3) { document.getElementById('queja-texto').focus(); return; }
+    guardar.disabled = true;
+    try {
+      await rpc('op_guardar_queja', { p_solicitud_id: guardar.dataset.solicitud, p_texto: texto });
+      buscarVista.aviso = 'Queja guardada.';
+    } catch (e) { alert(textoError(e)); }
+    pintarHoja();
+  };
+}
+
+// ============================================================================
 // Pintado y eventos
 // ============================================================================
-const HOJAS = { conductores: hojaConductores, lista: hojaLista, viajes: hojaViajes, pedidos: hojaPedidos, actividad: hojaActividad, caja: hojaCaja, seguridad: hojaSeguridad, municipios: hojaMunicipios };
+const HOJAS = { vivo: hojaVivo, hoy: hojaHoy, buscar: hojaBuscar, conductores: hojaConductores, lista: hojaLista, viajes: hojaViajes, pedidos: hojaPedidos, actividad: hojaActividad, caja: hojaCaja, seguridad: hojaSeguridad, municipios: hojaMunicipios };
 
 async function pintarHoja() {
   avisoPausa(false);
@@ -2002,6 +2520,7 @@ async function pintarHoja() {
 
 function irA(pestana) {
   estado.pestana = pestana;
+  window.scrollTo(0, 0);
   document.querySelectorAll('.pestana[data-p]').forEach((x) => x.setAttribute('aria-selected', String(x.dataset.p === pestana)));
   pintarHoja();
 }
@@ -2015,6 +2534,7 @@ function etiquetarTablas() {
 }
 
 function conectarHoja() {
+  conectarNuevas();
   document.getElementById('tip')?.style.setProperty('display', 'none');
   if (estado.pestana === 'pedidos') conectarPedidos();
   if (estado.pestana === 'actividad') conectarActividad();
@@ -2210,14 +2730,28 @@ setInterval(() => {
 // ============================================================================
 // Arranque
 // ============================================================================
+// «En vivo» se repinta cada 10 segundos, sin volver a pedir métricas ni saldo.
+async function repintarVivo() {
+  if (document.hidden || estado.pestana !== 'vivo' || estaLeyendo()) return;
+  try {
+    const html = await hojaVivo();
+    if (estado.pestana !== 'vivo') return;
+    const y = window.scrollY;
+    document.getElementById('hoja').innerHTML = html;
+    conectarHoja();
+    window.scrollTo(0, y);
+    ultimaCarga = new Date().toISOString();
+  } catch { /* se intenta de nuevo en el siguiente turno */ }
+}
+
 function tickRefresco() {
   if (document.hidden) return;
-  if (!(estado.pestana === 'viajes' || (estado.pestana === 'pedidos' && pedidosVista.rango === 'hoy') || estado.pestana === 'seguridad' || (estado.pestana === 'caja' && caja.rango === 'hoy'))) return;
+  if (!(estado.pestana === 'vivo' || (estado.pestana === 'hoy' && hoyVista.rango === 'hoy') || estado.pestana === 'viajes' || (estado.pestana === 'pedidos' && pedidosVista.rango === 'hoy') || estado.pestana === 'seguridad' || (estado.pestana === 'caja' && caja.rango === 'hoy'))) return;
   if (estaLeyendo()) { avisoPausa(true); return; }
   refrescarTodo({ conservar: true }).catch(() => {});
 }
 
-if (DEMO) window.__central = { estaLeyendo, tickRefresco };
+if (DEMO) window.__central = { estaLeyendo, tickRefresco, irA, buscarVista, hoyVista };
 
 async function arrancarSesion() {
   raiz.innerHTML = '<div class="cargando" style="padding:40px">Entrando…</div>';
@@ -2239,6 +2773,7 @@ values ('${esc(user.id)}', '${esc(user.email ?? 'Operador')}');</pre>
   estado.perfil = { id: user.id, nombre: user.user_metadata?.nombre ?? user.email };
   await refrescarTodo();
   setInterval(tickRefresco, 30000);
+  setInterval(repintarVivo, 10000);
 }
 
 async function arrancar() {
@@ -2309,8 +2844,89 @@ function clienteDemo() {
       por_dia: dias.map((d) => { const f = filas.filter((x) => x.d === d); return { dia: d, viajes: f.length, recaudo: f.reduce((a, x) => a + x.monto, 0) }; }),
       por_conductor: pc, viajes: viajes.sort((a, b) => b.fin_at.localeCompare(a.fin_at)) };
   };
+  const demoLlamados = new Set(); const demoQuejas = {};
   const respuestas = {
     op_metricas: () => metr,
+    op_en_vivo: () => {
+      const hace = (s) => new Date(Date.now() - s * 1000).toISOString();
+      return { ahora: new Date().toISOString(), intentos_max: 6, min_para_sacar: 15,
+        hoy: { pedidos: 15, hechos: 6, sin_conductor: 4, cancelados: 3 },
+        buscando: [
+          { solicitud_id: 's1', at: hace(72), segundos: 72, pasajero: 'Erika Giraldo', telefono: '+573052954681', referencia: 'Casa azul, portón negro', destino: 'La Bomba', precio: 2600, intento: 3, oferta: { nombre: 'Jhovanny Vélez', movil: 12, distancia_m: 180 } },
+          { solicitud_id: 's2', at: hace(18), segundos: 18, pasajero: 'Valentina González', telefono: '+573194149682', referencia: null, destino: 'El Cerro', precio: 2600, intento: 1, oferta: { nombre: 'John James Mosquera', movil: 19, distancia_m: 95 } },
+        ],
+        en_viaje: [
+          { viaje_id: 'v1', at: hace(600), estado: 'en_curso', llegada_at: hace(420), inicio_at: hace(240), pasajero: 'Natalia Ocampo', telefono: '+573105314679', conductor: 'Jaime Andrés', conductor_telefono: '+573217830033', movil: 25, destino: 'Inpec / Julio Tejo', seg_sin_ubicacion: 8, sos: 0 },
+          { viaje_id: 'v2', at: hace(130), estado: 'aceptado', llegada_at: null, inicio_at: null, pasajero: 'Juliana González', telefono: '+573011022059', conductor: 'Sergio Andrés', conductor_telefono: '+573207997198', movil: 10, destino: 'El Cerro', seg_sin_ubicacion: 5, sos: 0 },
+          { viaje_id: 'v3', at: hace(260), estado: 'aceptado', llegada_at: hace(70), inicio_at: null, pasajero: 'Elizabeth Arias', telefono: '+573135676037', conductor: 'Germán Alonso', conductor_telefono: '+573000000218', movil: 18, destino: 'La Bomba', seg_sin_ubicacion: 12, sos: 0 },
+        ],
+        sin_conductor: [
+          { solicitud_id: 'n1', at: hace(3100), pasajero: 'Sebastián Muñoz', telefono: '+573043590116', destino: 'Polideportivo', ofertas: 3, llamado: demoLlamados.has('n1'), resuelto: false },
+          { solicitud_id: 'n2', at: hace(9000), pasajero: 'Gilma Gutiérrez', telefono: '+573103752211', destino: 'La Campesina', ofertas: 3, llamado: demoLlamados.has('n2'), resuelto: false },
+          { solicitud_id: 'n3', at: hace(15000), pasajero: 'Mary Nieto', telefono: '+573001728976', destino: 'Polideportivo', ofertas: 1, llamado: true, resuelto: false },
+          { solicitud_id: 'n4', at: hace(18000), pasajero: 'Yackeline Grajales', telefono: '+573232813391', destino: 'Malpaso', ofertas: 2, llamado: false, resuelto: true },
+        ],
+        disponibles: [
+          { nombre: 'Jhon Anderson', telefono: '+573127486386', movil: 22, seg_sin_ubicacion: 660, en_viaje: false },
+          { nombre: 'Ariel', telefono: '+573000000206', movil: 6, seg_sin_ubicacion: 360, en_viaje: false },
+          { nombre: 'Alejandro', telefono: '+573217434483', movil: 2, seg_sin_ubicacion: 6, en_viaje: false },
+          { nombre: 'Huberto', telefono: '+573000000209', movil: 9, seg_sin_ubicacion: 9, en_viaje: false },
+          { nombre: 'Jaime Andrés', telefono: '+573217830033', movil: 25, seg_sin_ubicacion: 8, en_viaje: true },
+          { nombre: 'Andrés', telefono: '+573000000211', movil: 11, seg_sin_ubicacion: 4, en_viaje: false },
+          { nombre: 'Jhovanny', telefono: '+573000000212', movil: 12, seg_sin_ubicacion: 11, en_viaje: false },
+          { nombre: 'Daniel', telefono: '+573000000216', movil: 16, seg_sin_ubicacion: 3, en_viaje: false },
+          { nombre: 'John James', telefono: '+573208431980', movil: 19, seg_sin_ubicacion: 7, en_viaje: false },
+        ] };
+    },
+    op_marcar_llamada: (a) => { if (a.p_llamado) demoLlamados.add(a.p_solicitud_id); else demoLlamados.delete(a.p_solicitud_id); return { ok: true }; },
+    op_conductores_dia: ({ p_dias }) => {
+      const k = p_dias || 1;
+      const f = (movil, nombre, plataforma, version_base, min, sacado, ofertas, aceptadas, viajes, cortes, minSin, noRecogio = 0) => ({
+        conductor_id: 'c' + movil, nombre, telefono: '+5730000002' + String(movil).padStart(2, '0'), movil, disponible: movil % 2 === 0, plataforma, version_base,
+        min_disponible: min * k, conexiones: 2 * k, sacado: sacado * k, ofertas: ofertas * k, aceptadas: aceptadas * k, vencidas: (ofertas - aceptadas) * k, rechazadas: 0,
+        viajes: viajes * k, no_recogio: noRecogio, cortes: cortes * k, min_sin_ubicacion: minSin * k, quejas: 0 });
+      const N = '1c4d65518d174e6cb8e31b0a2ae447d27e907921'; const V = 'af5e1d4eaa77ec9c29619815a4935a7f9e93ad14'; const I = '92fa1e5704d6c64675b985a68c9f0dca621cfdbe';
+      return { dias: k, conductores: [
+        f(19, 'John James Mosquera', 'android', N, 460, 0, 7, 6, 5, 8, 43),
+        f(25, 'Jaime Andrés Montoya', 'android', N, 370, 0, 7, 4, 4, 0, 0),
+        f(18, 'Germán Aguirre', 'ios', I, 485, 1, 7, 4, 3, 9, 50),
+        f(10, 'Sergio Álvarez', 'android', N, 330, 0, 5, 3, 3, 16, 52),
+        f(2, 'Alejandro Álvarez', 'android', N, 310, 0, 3, 1, 1, 4, 14),
+        f(22, 'Jhon Anderson Sánchez', 'android', N, 280, 4, 4, 1, 1, 8, 31, 1),
+        f(6, 'Ariel Marín', 'android', N, 315, 6, 2, 1, 1, 26, 184),
+        f(12, 'Jhovanny Vélez', 'android', N, 200, 1, 1, 0, 0, 1, 9),
+        f(5, 'Fabio Nelson Ramírez', 'android', N, 380, 0, 5, 0, 0, 27, 101),
+        f(9, 'Huberto Zapata', 'android', N, 290, 1, 4, 0, 0, 1, 10),
+        f(21, 'Bayron Zapata', 'android', N, 240, 0, 4, 1, 0, 5, 25),
+        f(23, 'Milton Mora', 'android', V, 130, 8, 1, 0, 0, 15, 99),
+      ] };
+    },
+    op_buscar_servicio: (a) => {
+      const dia = a.p_dia || h;
+      const en = (d, hh, mm) => `${sumarDias(dia, d)}T${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}:00-05:00`;
+      const todos = [
+        { solicitud_id: 'b1', at: en(-1, 16, 8), pasajero: 'Juliana González', telefono: '+573011022059', referencia: null, destino: 'El Cerro', precio: 2600, metodo_pago: 'efectivo', motivo: null, resultado: 'no_recogieron',
+          conductor: { nombre: 'Jhon Fredy Arias', telefono: '+573159902114', movil: 4, placa: 'TKR412' }, aceptado_at: en(-1, 16, 9), llegada_at: null, inicio_at: null, fin_at: null,
+          ofertas: [{ at: en(-1, 16, 8), resultado: 'aceptada', distancia_m: 140, nombre: 'Jhon Fredy Arias', movil: 4 }], quejas: [] },
+        { solicitud_id: 'b2', at: en(0, 9, 57), pasajero: 'Natalia Ocampo', telefono: '+573105314679', referencia: 'Frente a la panadería', destino: 'Inpec / Julio Tejo', precio: 2600, metodo_pago: 'efectivo', motivo: null, resultado: 'hecho',
+          conductor: { nombre: 'John James Mosquera', telefono: '+573208431980', movil: 19, placa: 'SVM08C' }, aceptado_at: en(0, 9, 57), llegada_at: en(0, 9, 59), inicio_at: en(0, 10, 0), fin_at: en(0, 10, 5), lejos_destino_m: 501,
+          ofertas: [{ at: en(0, 9, 57), resultado: 'aceptada', distancia_m: 88, nombre: 'John James Mosquera', movil: 19 }], quejas: [] },
+        { solicitud_id: 'b3', at: en(0, 12, 42), pasajero: 'Sebastián Morales Aguirre', telefono: '+573127842263', referencia: null, destino: 'Alto de Humo', precio: 2600, metodo_pago: 'efectivo', motivo: 'probando', resultado: 'no_recogieron',
+          conductor: { nombre: 'Jhon Anderson Sánchez González', telefono: '+573127486386', movil: 22, placa: 'NCN696' }, aceptado_at: en(0, 12, 43), llegada_at: null, inicio_at: null, fin_at: null,
+          ofertas: [{ at: en(0, 12, 42), resultado: 'rechazada', distancia_m: 27, nombre: 'Albeiro Echeverry', movil: 20 }, { at: en(0, 12, 43), resultado: 'aceptada', distancia_m: 241, nombre: 'Jhon Anderson', movil: 22 }],
+          quejas: demoQuejas.b3 ?? [] },
+        { solicitud_id: 'b4', at: en(1, 12, 0), pasajero: 'Natalia Valencia', telefono: '+573217114892', referencia: null, destino: 'Inpec / Julio Tejo', precio: 2600, metodo_pago: 'efectivo', motivo: 'ya_no', resultado: 'cancelo_pasajero',
+          conductor: null, ofertas: [{ at: en(1, 12, 0), resultado: 'vencida', distancia_m: 310, nombre: 'Andrés López', movil: 11 }], quejas: [] },
+        { solicitud_id: 'b5', at: en(1, 19, 11), pasajero: 'Natalia Lozano', telefono: '+573133427891', referencia: null, destino: 'La Bomba', precio: 2600, metodo_pago: 'efectivo', motivo: null, resultado: 'sin_conductor',
+          conductor: null, ofertas: [], quejas: [] },
+      ];
+      const t = (a.p_texto ?? '').toLowerCase(); const dig = t.replace(/\D/g, '');
+      return { servicios: todos.filter((s) => (!t || s.pasajero.toLowerCase().includes(t) || (dig.length >= 3 && s.telefono.includes(dig)))
+        && (a.p_movil == null || s.conductor?.movil === a.p_movil || s.ofertas.some((o) => o.movil === a.p_movil))
+        && (a.p_hora == null || Math.abs(Number(s.at.slice(11, 13)) - a.p_hora) <= 2)).sort((x, y) => (x.at < y.at ? 1 : -1)) };
+    },
+    op_guardar_queja: (a) => { (demoQuejas[a.p_solicitud_id] ??= []).push({ texto: a.p_texto, at: new Date().toISOString(), operador: 'Demo' }); return { ok: true }; },
+
     op_conductores: () => C,
     op_acumulado: acumulado,
     op_viajes_en_curso: () => [
